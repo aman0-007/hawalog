@@ -3,7 +3,13 @@
 An India air quality tracker. It saves official station readings every hour, because the
 government feed only shows the latest values and keeps no history.
 
-**Status:** stage 3 of 6. The hourly fetch is built. dbt models and the website come next.
+**Status:** stage 4 of 6. Hourly fetch, gap fill and dbt models work. The website comes next.
+
+```
+CPCB feed  -- hourly -->  data/raw     --+
+                                         +--  every 3 hours: dbt + DuckDB  -->  website (next)
+OpenAQ API -- daily  -->  data/openaq  --+
+```
 
 ## How the hourly fetch works
 
@@ -28,8 +34,43 @@ government feed only shows the latest values and keeps no history.
 
 Raw values are kept exactly as text, including `NA`. Cleaning happens later in dbt.
 
-The feed's values look like AQI scores (0 to 500), not concentrations. For example, PM2.5 is often
-higher than PM10, which real concentrations cannot be.
+## The feed holds AQI scores, not concentrations
+
+I checked this for 40 stations. I took OpenAQ's hourly µg/m³ values, applied CPCB's breakpoints
+and compared the result with the feed for the same hour (30 Dec 2026, 10 pm IST).
+
+| Pollutant | Average over | Typical difference from the feed |
+| --- | --- | --- |
+| NO2, SO2 | 24 hours | 0 points |
+| PM10 | 24 hours | 1 point |
+| PM2.5 | 24 hours | 3.5 points |
+| CO | 8 hours | 1 point |
+| O3 | 8 hours | 0 points |
+
+"Typical" is the median. So a station's AQI is simply its highest score in the feed.
+
+## How AQI is worked out
+
+This follows CPCB's [National Air Quality Index](https://cpcb.nic.in/National-Air-Quality-Index/) method.
+
+- **Station:** the highest pollutant score, only if there are at least 3 pollutants and one is PM2.5 or PM10.
+- **City:** the average of its stations, as in CPCB's daily bulletin.
+- **Gaps:** when CPCB's feed misses an hour, OpenAQ concentrations are averaged and turned into scores with CPCB's breakpoints. CPCB gives no upper limit for "Severe", so scores there use a common extension and stop at 500.
+
+## Models
+
+| Model | One row per |
+| --- | --- |
+| `stg_cpcb`, `stg_openaq` | station, pollutant and hour |
+| `dim_station` | station |
+| `fct_readings` | station, pollutant and hour, from both sources |
+| `fct_station_aqi` | station and hour |
+| `mart_city_aqi` | city and hour |
+| `fct_station_hours` | station and hour: received, missing or stuck |
+| `mart_station_reliability` | station, over the last 30 days |
+
+The reliability score is this project's own rule: good hours ÷ expected hours × 100. A station is
+"stuck" when none of its values change for 6 hours. Hours when the whole feed was missing do not count.
 
 ## Run the tests
 
@@ -38,14 +79,22 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-The tests use fake records and no network.
+The tests use fake records and no network. To build the models on real data:
+
+```
+pip install -r requirements-dbt.txt
+git worktree add store data
+cd dbt && dbt build --profiles-dir .
+```
 
 ## Set up your own copy
 
 Get a free API key from [data.gov.in](https://www.data.gov.in) and save it as a GitHub Actions
-secret named `DATA_GOV_API_KEY`. Create an empty `data` branch, then run "Hourly fetch" from the
+secret named `DATA_GOV_API_KEY`, and a free [OpenAQ](https://explore.openaq.org/register) key named
+`OPENAQ_API_KEY`. Create an empty `data` branch, then run "Hourly fetch" from the
 Actions tab.
 
 ## Credits
 
 Data: Central Pollution Control Board (CPCB), Government of India, through data.gov.in.
+Gaps are filled from [OpenAQ](https://openaq.org).
