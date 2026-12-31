@@ -12,6 +12,8 @@ The government's air quality feed shows only the latest reading. Once an hour pa
 gone. Wheezel saves the feed every 3 hours and fills the hours in between from a second source, so it can
 show trends and spot stations that stop reporting, freeze or misbehave. It covers about 565 stations in 290 cities, runs by itself and costs nothing.
 
+There is also an Android app with the same screens, built with Flutter: see [`app/`](app/README.md).
+
 ## How it works
 
 ```mermaid
