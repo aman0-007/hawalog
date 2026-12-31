@@ -3,11 +3,13 @@
 An India air quality tracker. It saves official station readings every hour, because the
 government feed only shows the latest values and keeps no history.
 
-**Status:** stage 4 of 6. Hourly fetch, gap fill and dbt models work. The website comes next.
+**Live site:** https://aman0-007.github.io/hawalog/
+
+**Status:** stage 5 of 6. Next: more faulty-sensor checks.
 
 ```
 CPCB feed  -- hourly -->  data/raw     --+
-                                         +--  every 3 hours: dbt + DuckDB  -->  website (next)
+                                         +-->  dbt + DuckDB  -->  JSON  -->  Next.js site on GitHub Pages
 OpenAQ API -- daily  -->  data/openaq  --+
 ```
 
@@ -66,6 +68,8 @@ This follows CPCB's [National Air Quality Index](https://smartnet.niua.org/sites
 | `fct_readings` | station, pollutant and hour, from both sources |
 | `fct_station_aqi` | station and hour |
 | `mart_city_aqi` | city and hour |
+| `mart_city_pollutants` | city, pollutant and hour |
+| `mart_city_daily` | city and Indian day |
 | `fct_station_hours` | station and hour: received, missing or stuck |
 | `mart_station_reliability` | station, over the last 30 days |
 
@@ -84,17 +88,33 @@ The tests use fake records and no network. To build the models on real data:
 ```
 pip install -r requirements-dbt.txt
 git worktree add store data
-cd dbt && dbt build --profiles-dir .
+cd dbt && dbt build --profiles-dir . && cd ..
 ```
+
+To see the website on your computer, after building the models:
+
+```
+python scripts/export_site.py dbt/hawalog.duckdb site/public/data
+cd site && npm install && npm run dev
+```
+
+## How the website stays fresh
+
+There is no server. After every hourly fetch, GitHub Actions rebuilds the models, writes them as small
+JSON files, builds plain HTML pages and publishes them to GitHub Pages. If a dbt test fails, nothing is
+published and the last good version stays online. When the newest reading is over 6 hours old, the site
+says so.
 
 ## Set up your own copy
 
 Get a free API key from [data.gov.in](https://www.data.gov.in) and save it as a GitHub Actions
 secret named `DATA_GOV_API_KEY`, and a free [OpenAQ](https://explore.openaq.org/register) key named
-`OPENAQ_API_KEY`. Create an empty `data` branch, then run "Hourly fetch" from the
-Actions tab.
+`OPENAQ_API_KEY`. Create an empty `data` branch. In **Settings > Pages**, set the source to
+**GitHub Actions**. Then run "Hourly fetch" from the Actions tab.
 
 ## Credits
 
 Data: Central Pollution Control Board (CPCB), Government of India, through data.gov.in.
 Gaps are filled from [OpenAQ](https://openaq.org).
+Map: state boundaries from [DataMeet](https://github.com/datameet/maps), CC BY 4.0, simplified.
+Icons: [Lucide](https://lucide.dev), ISC licence. Font: Poppins, SIL Open Font License.

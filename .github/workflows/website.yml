@@ -1,0 +1,83 @@
+name: Website
+
+# Build the models, export the data and publish the site. This runs after every
+# hourly fetch and gap fill, so the site always shows the newest readings.
+on:
+  workflow_run:
+    workflows: [Hourly fetch, Daily gap fill]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ["dbt/**", "site/**", "scripts/**", "requirements-dbt.txt", ".github/workflows/website.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write # lets GitHub Pages check that this workflow made the site
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+    steps:
+      - name: Get the code (main branch)
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Get the saved files (data branch)
+        uses: actions/checkout@v7
+        with:
+          ref: data
+          path: store
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dbt.txt
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - run: pip install -r requirements-dbt.txt
+
+      - name: Build and test every model
+        working-directory: dbt
+        run: dbt build --profiles-dir .
+
+      - name: Export the website's data
+        run: |
+          python scripts/export_site.py dbt/hawalog.duckdb site/public/data
+          python scripts/summary.py dbt/hawalog.duckdb >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build the website
+        working-directory: site
+        run: npm ci && npm run build
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/out
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
