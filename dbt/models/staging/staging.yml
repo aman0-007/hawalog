@@ -23,7 +23,7 @@ models:
       - {name: pollutant, data_tests: [not_null]}
 
   - name: stg_runs
-    description: One row per hourly fetch run.
+    description: One row per CPCB fetch run.
     columns:
       - {name: run_id, data_tests: [unique, not_null]}
       - name: status

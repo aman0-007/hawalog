@@ -1,9 +1,9 @@
--- What each station did in each hour of the last {{ var('reliability_days') }} days:
+-- What each station did in each CPCB reading of the last {{ var('reliability_days') }} days:
 --   missing   the feed came, but this station had no reading
---   stuck     nothing changed for {{ var('stuck_hours') }} hours, or a dust reading was flat for a whole day
---   jump      a score moved further in one hour than an average can
+--   stuck     nothing changed for {{ var('stuck_hours') }} hours or more, or a dust reading was flat for a whole day
+--   jump      a score moved further than an average can in that time
 --   received  a normal reading
--- Hours without any CPCB feed are left out, because that is not the station's fault.
+-- We read the feed about every 3 hours. Hours we did not read are left out.
 with hours as (
     select reading_at_utc
     from {{ ref('int_reading_hours') }}
@@ -15,8 +15,8 @@ with hours as (
 changes as (
     select
         *,
-        case when reading_at_utc - lag(reading_at_utc) over by_series = interval 1 hour
-            then abs(score - lag(score) over by_series) end as change
+        abs(score - lag(score) over by_series) as change,
+        date_diff('hour', lag(reading_at_utc) over by_series, reading_at_utc) as hours_apart
     from {{ ref('stg_cpcb') }}
     where score is not null
     window by_series as (partition by station_id, pollutant order by reading_at_utc)
@@ -32,7 +32,11 @@ readings as (
         coalesce(bool_or(pollutant in ('PM2.5', 'PM10') and score_min = score_max), false) as is_flat,
         -- Scores stop at 500. An average of at least 16 hours can move by 500 / 16 = 31
         -- points in an hour, and one of at least 6 hours (CO and O3) by 500 / 6 = 83.
-        coalesce(bool_or(change > case when pollutant in ('CO', 'O3') then 83 else 31 end), false) as has_jump
+        -- Readings further apart than 4 hours are not compared.
+        coalesce(bool_or(
+            hours_apart <= 4
+            and change > hours_apart * case when pollutant in ('CO', 'O3') then 83 else 31 end
+        ), false) as has_jump
     from changes
     group by all
 ),
@@ -64,8 +68,10 @@ select
     case
         when all_values is null then 'missing'
         when is_flat then 'stuck'
-        when count(*) over (partition by station_id, value_group) >= {{ var('stuck_hours') }} then 'stuck'
+        when max(reading_at_utc) over by_group - min(reading_at_utc) over by_group
+            >= interval {{ var('stuck_hours') }} hours then 'stuck'
         when has_jump then 'jump'
         else 'received'
     end as status
 from grouped
+window by_group as (partition by station_id, value_group)

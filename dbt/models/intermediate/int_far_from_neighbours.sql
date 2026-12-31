@@ -1,4 +1,4 @@
--- Hours in the last day when a station's PM2.5 score was far from its city's other stations.
+-- Readings in the last day when a station's PM2.5 score was far from its city's other stations.
 -- Dirty corners are real, so this only asks for a closer look. It never lowers the score.
 with recent as (
     select reading.station_id, station.state, station.city, reading.reading_at_utc, reading.score
@@ -20,7 +20,9 @@ compared as (
     having count(*) >= 3
 )
 
-select station_id, count(*) as hours_far
+select
+    station_id,
+    count(*) as readings_compared,
+    count(*) filter (abs(score - others) > {{ var('far_points') }}) as readings_far
 from compared
-where abs(score - others) > {{ var('far_points') }}
 group by all

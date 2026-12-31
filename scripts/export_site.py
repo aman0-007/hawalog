@@ -100,7 +100,7 @@ def export(db, out):
     write(out / "home.json", {"latest": iso(latest), "first": iso(first), "cities": cities})
 
     # Last 7 Indian days, one letter per hour: r received, m missing, s stuck, j jump,
-    # f no feed at all, - before we began or still in the future.
+    # f an hour we did not read, - before we began or still in the future.
     midnight = latest + IST
     midnight = midnight.replace(hour=0) - timedelta(days=6) - IST
     week = [midnight + timedelta(hours=n) for n in range(7 * 24)]
@@ -121,9 +121,9 @@ def export(db, out):
         }
         for station_id, name, city, state, score, label, expected, missing, stuck, jump, far in rows("""
             select station_id, station, city, state, score, label,
-                hours_expected, hours_missing, hours_stuck, hours_jump, is_far_from_neighbours
+                readings_expected, readings_missing, readings_stuck, readings_jump, is_far_from_neighbours
             from mart_station_reliability inner join dim_station using (station_id)
-            order by score nulls last, hours_missing + hours_stuck + hours_jump desc, station
+            order by score nulls last, readings_missing + readings_stuck + readings_jump desc, station
         """)
     ]
     write(out / "stations.json", {

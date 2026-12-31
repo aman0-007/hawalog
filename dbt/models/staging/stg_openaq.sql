@@ -1,6 +1,6 @@
 -- OpenAQ hourly concentrations, cleaned. One row per station, pollutant and hour.
 with raw as (
-    select * from {{ read_store('data/openaq/*/*/*.parquet', {
+    select * from {{ read_store('data/openaq/*/*/*/*.parquet', {
         'location_id': 'bigint', 'sensor_id': 'bigint', 'parameter': 'varchar', 'units': 'varchar',
         'value': 'double', 'hour_end_utc': 'timestamptz', 'fetched_at': 'timestamptz'}) }}
 )

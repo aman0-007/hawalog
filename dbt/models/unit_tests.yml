@@ -53,55 +53,56 @@ unit_tests:
 
   - name: flat_dust_is_stuck_and_big_changes_are_jumps
     description: >
-      Equal lowest and highest PM means stuck. PM may move 31 points in an hour, not 32.
-      O3 is a shorter average, so 32 is fine there. After a missing hour, a change is not a jump.
+      Equal lowest and highest PM means stuck. PM may move 93 points in 3 hours, not 94.
+      O3 is a shorter average, so 94 is fine there. Readings 6 hours apart are not compared.
     model: fct_station_hours
     given:
       - input: ref('int_reading_hours')
         rows:
           - {reading_at_utc: 2026-01-01 00:30:00, has_cpcb: true}
-          - {reading_at_utc: 2026-01-01 01:30:00, has_cpcb: true}
-          - {reading_at_utc: 2026-01-01 02:30:00, has_cpcb: true}
+          - {reading_at_utc: 2026-01-01 03:30:00, has_cpcb: true}
+          - {reading_at_utc: 2026-01-01 04:30:00, has_cpcb: false}
+          - {reading_at_utc: 2026-01-01 06:30:00, has_cpcb: true}
       - input: ref('dim_station')
         rows:
-          - {station_id: flat, first_seen_utc: 2026-01-01 02:30:00}
-          - {station_id: small, first_seen_utc: 2026-01-01 01:30:00}
-          - {station_id: big, first_seen_utc: 2026-01-01 01:30:00}
-          - {station_id: ozone, first_seen_utc: 2026-01-01 01:30:00}
+          - {station_id: flat, first_seen_utc: 2026-01-01 06:30:00}
+          - {station_id: small, first_seen_utc: 2026-01-01 03:30:00}
+          - {station_id: big, first_seen_utc: 2026-01-01 03:30:00}
+          - {station_id: ozone, first_seen_utc: 2026-01-01 03:30:00}
           - {station_id: after_gap, first_seen_utc: 2026-01-01 00:30:00}
       - input: ref('stg_cpcb')
         rows:
-          - {station_id: flat, pollutant: PM10, reading_at_utc: 2026-01-01 02:30:00, score: 74, score_min: 74, score_max: 74}
-          - {station_id: small, pollutant: PM10, reading_at_utc: 2026-01-01 01:30:00, score: 100, score_min: 1, score_max: 200}
-          - {station_id: small, pollutant: PM10, reading_at_utc: 2026-01-01 02:30:00, score: 131, score_min: 1, score_max: 200}
-          - {station_id: big, pollutant: PM10, reading_at_utc: 2026-01-01 01:30:00, score: 100, score_min: 1, score_max: 200}
-          - {station_id: big, pollutant: PM10, reading_at_utc: 2026-01-01 02:30:00, score: 132, score_min: 1, score_max: 200}
-          - {station_id: ozone, pollutant: O3, reading_at_utc: 2026-01-01 01:30:00, score: 100, score_min: 1, score_max: 200}
-          - {station_id: ozone, pollutant: O3, reading_at_utc: 2026-01-01 02:30:00, score: 132, score_min: 1, score_max: 200}
+          - {station_id: flat, pollutant: PM10, reading_at_utc: 2026-01-01 06:30:00, score: 74, score_min: 74, score_max: 74}
+          - {station_id: small, pollutant: PM10, reading_at_utc: 2026-01-01 03:30:00, score: 100, score_min: 1, score_max: 200}
+          - {station_id: small, pollutant: PM10, reading_at_utc: 2026-01-01 06:30:00, score: 193, score_min: 1, score_max: 200}
+          - {station_id: big, pollutant: PM10, reading_at_utc: 2026-01-01 03:30:00, score: 100, score_min: 1, score_max: 200}
+          - {station_id: big, pollutant: PM10, reading_at_utc: 2026-01-01 06:30:00, score: 194, score_min: 1, score_max: 200}
+          - {station_id: ozone, pollutant: O3, reading_at_utc: 2026-01-01 03:30:00, score: 100, score_min: 1, score_max: 200}
+          - {station_id: ozone, pollutant: O3, reading_at_utc: 2026-01-01 06:30:00, score: 194, score_min: 1, score_max: 200}
           - {station_id: after_gap, pollutant: PM10, reading_at_utc: 2026-01-01 00:30:00, score: 100, score_min: 1, score_max: 200}
-          - {station_id: after_gap, pollutant: PM10, reading_at_utc: 2026-01-01 02:30:00, score: 300, score_min: 1, score_max: 400}
+          - {station_id: after_gap, pollutant: PM10, reading_at_utc: 2026-01-01 06:30:00, score: 400, score_min: 1, score_max: 400}
     expect:
       rows:
-        - {station_id: flat, reading_at_utc: 2026-01-01 02:30:00, status: stuck}
-        - {station_id: small, reading_at_utc: 2026-01-01 01:30:00, status: received}
-        - {station_id: small, reading_at_utc: 2026-01-01 02:30:00, status: received}
-        - {station_id: big, reading_at_utc: 2026-01-01 01:30:00, status: received}
-        - {station_id: big, reading_at_utc: 2026-01-01 02:30:00, status: jump}
-        - {station_id: ozone, reading_at_utc: 2026-01-01 01:30:00, status: received}
-        - {station_id: ozone, reading_at_utc: 2026-01-01 02:30:00, status: received}
+        - {station_id: flat, reading_at_utc: 2026-01-01 06:30:00, status: stuck}
+        - {station_id: small, reading_at_utc: 2026-01-01 03:30:00, status: received}
+        - {station_id: small, reading_at_utc: 2026-01-01 06:30:00, status: received}
+        - {station_id: big, reading_at_utc: 2026-01-01 03:30:00, status: received}
+        - {station_id: big, reading_at_utc: 2026-01-01 06:30:00, status: jump}
+        - {station_id: ozone, reading_at_utc: 2026-01-01 03:30:00, status: received}
+        - {station_id: ozone, reading_at_utc: 2026-01-01 06:30:00, status: received}
         - {station_id: after_gap, reading_at_utc: 2026-01-01 00:30:00, status: received}
-        - {station_id: after_gap, reading_at_utc: 2026-01-01 01:30:00, status: missing}
-        - {station_id: after_gap, reading_at_utc: 2026-01-01 02:30:00, status: received}
+        - {station_id: after_gap, reading_at_utc: 2026-01-01 03:30:00, status: missing}
+        - {station_id: after_gap, reading_at_utc: 2026-01-01 06:30:00, status: received}
 
-  - name: six_equal_hours_are_stuck
-    description: Six equal hours are stuck, five are not, and an empty hour is missing.
+  - name: no_change_for_six_hours_is_stuck
+    description: Equal readings 6 hours apart are stuck, 3 hours apart are not. No value is missing.
     model: fct_station_hours
     given:
       - input: ref('int_reading_hours')
         format: sql
         rows: |
-          select timestamp '2026-01-01 00:30:00' + n * interval 1 hour as reading_at_utc, true as has_cpcb
-          from range(12) as t(n)
+          select timestamp '2026-01-01 00:30:00' + n * interval 3 hours as reading_at_utc, true as has_cpcb
+          from range(6) as t(n)
       - input: ref('dim_station')
         rows:
           - {station_id: a, first_seen_utc: 2026-01-01 00:30:00}
@@ -109,12 +110,12 @@ unit_tests:
         format: sql
         rows: |
           select 'a' as station_id, 'PM2.5' as pollutant,
-              timestamp '2026-01-01 00:30:00' + n * interval 1 hour as reading_at_utc,
-              case when n < 6 then 50 else 60 end as score, 10 as score_min, 90 as score_max
-          from range(11) as t(n)
+              timestamp '2026-01-01 00:30:00' + n * interval 3 hours as reading_at_utc,
+              case when n < 3 then 50 else 60 end as score, 10 as score_min, 90 as score_max
+          from range(5) as t(n)
     expect:
       format: sql
       rows: |
-        select 'a' as station_id, timestamp '2026-01-01 00:30:00' + n * interval 1 hour as reading_at_utc,
-            case when n < 6 then 'stuck' when n < 11 then 'received' else 'missing' end as status
-        from range(12) as t(n)
+        select 'a' as station_id, timestamp '2026-01-01 00:30:00' + n * interval 3 hours as reading_at_utc,
+            case when n < 3 then 'stuck' when n < 5 then 'received' else 'missing' end as status
+        from range(6) as t(n)

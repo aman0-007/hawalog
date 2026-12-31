@@ -1,5 +1,5 @@
 {# Read saved files. DuckDB stops with an error when no file matches, which is
-   normal before the first gap fill, so return an empty table instead. #}
+   normal before the first OpenAQ run, so return an empty table instead. #}
 {% macro read_store(pattern, columns) %}
     {%- set path = var('store') ~ '/' ~ pattern -%}
     {%- set found = 0 -%}

@@ -1,4 +1,4 @@
--- One row per hourly fetch run.
+-- One row per CPCB fetch run.
 select
     run_id,
     hour_utc::timestamp as hour_utc,

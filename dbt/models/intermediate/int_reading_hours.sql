@@ -1,4 +1,4 @@
--- Every hour since the first reading, and whether the CPCB feed covered it.
+-- Every hour since the first reading, and whether we hold a CPCB reading for it.
 with covered as (
     select distinct reading_at_utc from {{ ref('stg_cpcb') }}
 ),

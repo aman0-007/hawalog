@@ -1,22 +1,40 @@
--- For each hour that CPCB missed, turn OpenAQ concentrations into AQI scores.
+-- For each hour without a CPCB reading, turn OpenAQ concentrations into AQI scores.
 -- CPCB method: average the last 24 hours (8 hours for CO and O3), then place that
 -- average between its two breakpoints.
-with averages as (
+with windows as (
     select
-        hours.station_id,
-        hours.pollutant,
-        gaps.reading_at_utc,
-        avg(hours.concentration) as concentration,
-        count(*) as hours_used
-    from {{ ref('int_reading_hours') }} as gaps
-    inner join {{ ref('stg_openaq') }} as hours
-        on hours.hour_end_utc <= gaps.reading_at_utc
-        and hours.hour_end_utc > gaps.reading_at_utc
-            - case when hours.pollutant in ('CO', 'O3') then interval 8 hours else interval 24 hours end
-    where not gaps.has_cpcb
-    group by all
-    -- CPCB needs 16 of 24 hours. For the 8-hour pollutants we ask for 6 of 8.
-    having count(*) >= case when hours.pollutant in ('CO', 'O3') then 6 else 16 end
+        station_id,
+        pollutant,
+        hour_end_utc as reading_at_utc,
+        pollutant in ('CO', 'O3') as is_short,
+        avg(concentration) over last_24 as average_24,
+        count(*) over last_24 as hours_24,
+        avg(concentration) over last_8 as average_8,
+        count(*) over last_8 as hours_8
+    from {{ ref('stg_openaq') }}
+    window
+        last_24 as (
+            partition by station_id, pollutant order by hour_end_utc
+            range between interval 23 hours preceding and current row
+        ),
+        last_8 as (
+            partition by station_id, pollutant order by hour_end_utc
+            range between interval 7 hours preceding and current row
+        )
+),
+
+averages as (
+    select
+        windows.station_id,
+        windows.pollutant,
+        windows.reading_at_utc,
+        case when is_short then average_8 else average_24 end as concentration,
+        case when is_short then hours_8 else hours_24 end as hours_used
+    from windows
+    inner join {{ ref('int_reading_hours') }} as hours using (reading_at_utc)
+    where not hours.has_cpcb
+        -- CPCB needs 16 of 24 hours. For the 8-hour pollutants we ask for 6 of 8.
+        and case when is_short then hours_8 >= 6 else hours_24 >= 16 end
 )
 
 select

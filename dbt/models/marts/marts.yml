@@ -8,7 +8,7 @@ models:
       - {name: city, data_tests: [not_null]}
 
   - name: fct_readings
-    description: Every AQI score, from CPCB or from OpenAQ for hours CPCB missed.
+    description: Every AQI score, from CPCB or from OpenAQ for hours without a CPCB reading.
     data_tests:
       - unique_together: {arguments: {columns: [station_id, pollutant, reading_at_utc]}}
     columns:
@@ -47,7 +47,7 @@ models:
       - unique_together: {arguments: {columns: [state, city, day_ist]}}
 
   - name: fct_station_hours
-    description: Whether each station's hour was received, missing, stuck or a jump.
+    description: Whether each station's CPCB reading was received, missing, stuck or a jump.
     data_tests:
       - unique_together: {arguments: {columns: [station_id, reading_at_utc]}}
     columns:
