@@ -84,7 +84,7 @@ export default function CityView({ slug, city, state }) {
             {!now ? <Loading rows={1} height={300} /> : hoursKnown ? (
               <>
                 <Chart kind="hours" points={now.hours} height={300} title={`${city}, AQI in the last 24 hours`} />
-                {hoursKnown < 24 && <p className="note">{hoursKnown} of 24 hours have an AQI. Records began on {fullDay(now.first)}.</p>}
+                {hoursKnown < 24 && <p className="note">Dots are readings. CPCB is read every 3 hours. OpenAQ fills the hours in between about half a day later, for the stations it covers.</p>}
               </>
             ) : <Empty title="No AQI in the last 24 hours">Too few pollutants had enough data.</Empty>}
           </Card>

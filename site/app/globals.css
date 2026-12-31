@@ -162,19 +162,19 @@ select { min-height: 48px; padding: 0 12px; border: 1px solid var(--text-soft); 
 .bar { grid-column: 1 / -1; height: 6px; background: var(--muted); }
 .scores [aria-pressed="true"] .bar { background: var(--line); }
 .bar i { display: block; height: 100%; background: var(--text); }
-.hours { display: grid; grid-template-columns: 46px repeat(24, minmax(0, 1fr)); gap: 2px; align-items: center; }
-.hours > small { grid-column: span 6; white-space: nowrap; }
+.hours { display: grid; grid-template-columns: 46px repeat(8, minmax(0, 1fr)); gap: 3px; align-items: center; }
+.hours > small { grid-column: span 2; white-space: nowrap; }
 .hours > div { display: contents; }
 .hours small { font-size: 11px; line-height: 14px; }
-.hour { display: block; aspect-ratio: 1; }
+.hour { display: block; height: 20px; }
 .hour.r { background: var(--action); }
 .hour.m { border: 1px solid var(--text-soft); }
-.hour.s { background: radial-gradient(circle, var(--card) 28%, var(--text) 32%); }
+.hour.s { background: radial-gradient(circle, var(--card) 3px, var(--text) 4px); }
 .hour.j { background: linear-gradient(135deg, var(--action) 50%, var(--text) 50%); }
 .hour.f { background: linear-gradient(var(--text-soft), var(--text-soft)) center / 60% 2px no-repeat; }
 .key { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; }
 .key li { display: flex; align-items: center; gap: 8px; }
-.key .hour { width: 14px; }
+.key .hour { width: 14px; height: 14px; }
 .rules { display: grid; gap: 10px; }
 .rules strong { font-weight: 500; }
 .rules p { color: var(--text-soft); }

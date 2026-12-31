@@ -10,26 +10,32 @@ const LABELS = ["Reliable", "Watch", "Unreliable"];
 const HOUR_KINDS = [
   { letter: "r", name: "Received" }, { letter: "m", name: "Missing" },
   { letter: "s", name: "Stuck" }, { letter: "j", name: "Jump" },
-  { letter: "f", name: "No feed" },
+  { letter: "f", name: "Not read" },
 ];
 
-function HourGrid({ station, weekStart }) {
-  const count = (letter) => station.week.split(letter).length - 1;
+// The feed is read about every 3 hours, so each square stands for 3 hours and shows
+// the worst thing that happened in them.
+const WORST_FIRST = ["m", "s", "j", "r", "f", "-"];
+const inBlocks = (hours) => hours.match(/.{3}/g).map((block) => WORST_FIRST.find((letter) => block.includes(letter)));
+
+function WeekGrid({ station, weekStart }) {
+  const blocks = inBlocks(station.week);
+  const count = (letter) => blocks.filter((item) => item === letter).length;
   const days = Array.from({ length: 7 }, (_, i) => ({
-    name: day(new Date(weekStart).getTime() + i * 86400000), hours: station.week.slice(i * 24, i * 24 + 24),
+    name: day(new Date(weekStart).getTime() + i * 86400000), blocks: blocks.slice(i * 8, i * 8 + 8),
   }));
   const kinds = HOUR_KINDS.filter(({ letter }) => "rms".includes(letter) || count(letter));
   return (
     <>
       <div className="hours" role="img"
-        aria-label={kinds.map(({ letter, name }) => `${name} ${count(letter)} hours`).join(", ")}>
+        aria-label={kinds.map(({ letter, name }) => `${name} ${count(letter)}`).join(", ")}>
         <span />{["12 am", "6 am", "12 pm", "6 pm"].map((time) => <small key={time}>{time}</small>)}
-        {days.map(({ name, hours }) => (
-          <div key={name}><small>{name}</small>{[...hours].map((letter, i) => <i key={i} className={`hour ${letter === "-" ? "none" : letter}`} />)}</div>
+        {days.map(({ name, blocks }) => (
+          <div key={name}><small>{name}</small>{blocks.map((letter, i) => <i key={i} className={`hour ${letter === "-" ? "none" : letter}`} />)}</div>
         ))}
       </div>
       <ul className="key">
-        {kinds.map(({ letter, name }) => <li key={letter}><i className={`hour ${letter}`} />{name} {count(letter)} h</li>)}
+        {kinds.map(({ letter, name }) => <li key={letter}><i className={`hour ${letter}`} />{name} {count(letter)}</li>)}
       </ul>
     </>
   );
@@ -72,7 +78,7 @@ export default function StationsView() {
             <Card title="Reliability score" note={scored ? "Lowest first" : "Most problems first"}>
               {!stations ? <Loading rows={8} height={56} /> : (
                 <>
-                  {!scored && <p className="note">Scores appear once a station has 24 hours of records.</p>}
+                  {!scored && <p className="note">Scores appear once a station has 8 readings, about one day.</p>}
                   <ul className="scores">
                     {stations.slice(0, shown).map((item) => (
                       <li key={item.id}>
@@ -80,7 +86,7 @@ export default function StationsView() {
                           <span className="place">
                             <b>{item.name}</b>
                             <small>
-                              {item.missing} h missing, {item.stuck} h stuck{item.jump > 0 && `, ${item.jump} h jumped`} of {item.expected} h
+                              {item.missing} missing, {item.stuck} stuck{item.jump > 0 && `, ${item.jump} jumped`} of {item.expected} {item.expected === 1 ? "reading" : "readings"}
                             </small>
                             {item.far && <small>Far from nearby stations today</small>}
                           </span>
@@ -99,18 +105,18 @@ export default function StationsView() {
               )}
             </Card>
             <div className="stack side">
-              <Card title={station ? station.name : "Hour by hour"} note="Last 7 days, IST">
+              <Card title={station ? station.name : "Last 7 days"} note="Last 7 days, 3 hours a square">
                 {!stations ? <Loading rows={1} height={190} /> : station
-                  ? <HourGrid station={station} weekStart={data[0].weekStart} />
+                  ? <WeekGrid station={station} weekStart={data[0].weekStart} />
                   : <Empty title="Nothing to show" />}
               </Card>
               <Card title="How the score works" note="Our own rule">
                 <div className="rules">
-                  <strong>Score = good hours ÷ expected hours × 100</strong>
-                  <p>Missing: the feed came, but this station had no reading.</p>
-                  <p>Stuck: nothing changed for 6 hours, or the dust reading (PM) was flat for a whole day.</p>
-                  <p>Jump: a value moved further in one hour than a long average can.</p>
-                  <p>Hours when the whole feed was missing are not counted.</p>
+                  <strong>Score = good readings ÷ expected readings × 100</strong>
+                  <p>We read the CPCB feed about every 3 hours. Missing: the feed came, but this station had no value.</p>
+                  <p>Stuck: nothing changed for 6 hours or more, or the dust reading (PM) was flat for a whole day.</p>
+                  <p>Jump: a value moved further than a long average can in that time.</p>
+                  <p>Times when we could not read the feed are not counted.</p>
                   <p>Reliable 90 or more. Watch 75 to 89. Unreliable below 75.</p>
                   <p>“Far from nearby stations” is only a hint. It does not lower the score, because some places really are dirtier.</p>
                 </div>

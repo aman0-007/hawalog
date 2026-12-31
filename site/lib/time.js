@@ -1,5 +1,6 @@
 // Data times are in UTC. People in India read them in IST.
-export const STALE_AFTER_HOURS = 6;
+// The feed is read every 3 hours, so 9 hours means that about two runs were missed.
+export const STALE_AFTER_HOURS = 9;
 
 const format = (options) => {
   const formatter = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", ...options });

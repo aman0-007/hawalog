@@ -10,7 +10,7 @@ import { clock, day } from "@/lib/time";
 
 use([BarChart, LineChart, GridComponent, TooltipComponent, SVGRenderer]);
 
-const label = (aqi) => (aqi == null ? "No data" : `${aqi} ${category(aqi).name}`);
+const label = (aqi) => (aqi == null ? "No reading" : `${aqi} ${category(aqi).name}`);
 
 function baseOptions(color, names, height) {
   const text = { color: color("text-soft"), fontFamily: "inherit", fontSize: 12 };
@@ -58,17 +58,31 @@ function dayOptions(color, points, height) {
   };
 }
 
+// Readings come about every 3 hours. Join them with a line when they are at most 4 hours
+// apart, and leave a real hole when more is missing.
+function joinShortGaps(values) {
+  const joined = [...values];
+  for (let i = 0; i < values.length; i++) {
+    if (values[i] == null) continue;
+    let next = i + 1;
+    while (next < values.length && values[next] == null) next += 1;
+    if (next === values.length || next - i > 4) continue;
+    for (let k = i + 1; k < next; k++) joined[k] = values[i] + (values[next] - values[i]) * (k - i) / (next - i);
+  }
+  return joined;
+}
+
 function hourOptions(color, points, height) {
+  const joined = joinShortGaps(points.map(([, aqi]) => aqi));
   const names = points.map(([time, aqi]) => ({ aqi, short: clock(time), long: `${day(time)}, ${clock(time)}` }));
   let last = points.length - 1;
   while (last > 0 && points[last][1] == null) last -= 1;
-  const alone = (i) => points[i - 1]?.[1] == null && points[i + 1]?.[1] == null;
   return {
     ...baseOptions(color, names, height),
     series: [{
       type: "line", symbol: "circle", lineStyle: { width: 2, color: color("action") }, connectNulls: false,
       data: points.map(([, aqi], i) => ({
-        value: aqi ?? "-", symbolSize: i === last ? 11 : alone(i) ? 6 : 0,
+        value: joined[i] ?? "-", symbolSize: aqi == null ? 0 : i === last ? 11 : 5,
         itemStyle: { color: color(i === last ? `aqi-${category(aqi).token}` : "action"), opacity: 1 },
         label: { show: i === last && aqi != null, position: "top", align: "right", offset: [6, 0],
           formatter: label(aqi), color: color("text"), fontWeight: 600, fontSize: 12 },
