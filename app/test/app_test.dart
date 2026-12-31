@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wheezel/aqi.dart';
 import 'package:wheezel/data.dart';
 import 'package:wheezel/main.dart';
+import 'package:wheezel/phone.dart';
 import 'package:wheezel/search.dart';
 import 'package:wheezel/stations_page.dart';
 
@@ -69,6 +70,14 @@ void main() {
   test('search puts names that start with the text first', () {
     final cities = [for (final name in ['Kanpur', 'Pune', 'Puri']) City({'slug': name, 'city': name})];
     expect(findCities(cities, 'pu').map((city) => city.name), ['Pune', 'Puri', 'Kanpur']);
+  });
+
+  test('the nearest city has an AQI and is within 100 km', () {
+    City at(String name, num? aqi, num lat, num lon) => City({'slug': name, 'city': name, 'aqi': aqi, 'lat': lat, 'lon': lon});
+    final cities = [at('Mumbai', 80, 19.08, 72.88), at('Thane', null, 19.2, 72.97), at('Pune', 90, 18.52, 73.86)];
+    expect(nearestCity(cities, 19.19, 72.96)?.name, 'Mumbai'); // Thane is nearer, but has no AQI
+    expect(nearestCity(cities, 28.6, 77.2), isNull);
+    expect(kilometres(19.08, 72.88, 18.52, 73.86), closeTo(120, 5));
   });
 
   test('a 3-hour square shows the worst hour', () => expect(weekBlocks('rrsrff---'), ['s', 'r', '-']));

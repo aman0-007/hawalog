@@ -10,9 +10,24 @@ key. It reads the JSON files that the website publishes, and keeps the last copy
 | `look.dart` | Colours for light and dark |
 | `weasel.dart` | Draws every weasel and the logo |
 | `chart.dart`, `india_map.dart` | The charts and the map |
+| `phone.dart` | The home-screen widget's city, and the nearest city to you |
 | `shell.dart` | Tabs, back button, light and dark |
 | `*_page.dart` | One file for each screen |
 | `parts.dart`, `search.dart` | Pieces that pages share |
+
+## The home-screen widget
+
+It shows one city: its AQI, level, reading time and weasel. Tap **Use my location** or **Show in widget** in the
+app to choose the city. Android refreshes it about once an hour. It is written in Kotlin
+(`android/app/src/main/kotlin`), because Android widgets run outside the Flutter app:
+
+| File | What it does |
+| --- | --- |
+| `MainActivity.kt` | Passes requests from the app to Android |
+| `AqiWidget.kt` | Wakes up, downloads the city's file, updates the widget |
+| `WidgetPicture.kt` | Draws the picture |
+
+Your location never leaves the phone. It is only compared with the list of cities.
 
 ## Build it
 

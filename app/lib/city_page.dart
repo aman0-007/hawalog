@@ -7,6 +7,7 @@ import 'chart.dart';
 import 'data.dart';
 import 'look.dart';
 import 'parts.dart';
+import 'phone.dart';
 import 'shell.dart';
 import 'weasel.dart';
 
@@ -38,6 +39,7 @@ class CityPage extends StatelessWidget {
               ),
               PageTitle(name, '${state.isEmpty || state == name ? '' : '$state. '}$when'),
               PillButton('Compare this city', icon: Icons.view_column_outlined, onTap: () => Shell.of(context).compareWith(slug)),
+              _WidgetButton(place: (slug: slug, name: name, state: state)),
               if (source.failed)
                 const Failed()
               else if (now == null)
@@ -163,4 +165,53 @@ class _Pollutants extends StatelessWidget {
           'last 24 hours. At each station, the highest score sets the AQI.'),
     ]);
   }
+}
+
+/// Puts this city in the home-screen widget.
+class _WidgetButton extends StatefulWidget {
+  const _WidgetButton({required this.place});
+  final Place place;
+
+  @override
+  State<_WidgetButton> createState() => _WidgetButtonState();
+}
+
+class _WidgetButtonState extends State<_WidgetButton> {
+  bool _mine = false, _follow = false;
+  String? _message;
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    final mine = await savedCity();
+    if (!mounted) return;
+    setState(() {
+      _mine = mine?.place.slug == widget.place.slug;
+      _follow = mine?.follow ?? false;
+    });
+  }
+
+  Future<void> _use() async {
+    if (!_mine) await saveCity(widget.place, follow: false);
+    final answer = await addWidget();
+    await _check();
+    if (!mounted) return;
+    setState(() => _message = switch (answer) {
+          'there' => 'Your widget shows ${widget.place.name}.',
+          'by hand' => 'Now hold an empty spot on your home screen, tap Widgets and choose Wheezel.',
+          _ => null, // Android shows its own question
+        });
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+        PillButton(_mine ? 'Your widget city' : 'Show in widget',
+            icon: _mine ? Icons.check : Icons.widgets_outlined, onTap: _use),
+        if (_mine && _follow) const Text('Chosen by your location. It is checked each time you open the app.'),
+        if (_message != null) Text(_message!),
+      ]);
 }

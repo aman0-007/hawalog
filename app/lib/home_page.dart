@@ -1,12 +1,13 @@
 library;
 
-import 'package:flutter/widgets.dart' hide Hero;
+import 'package:material_ui/material_ui.dart' hide Hero;
 
 import 'aqi.dart';
 import 'data.dart';
 import 'india_map.dart';
 import 'look.dart';
 import 'parts.dart';
+import 'phone.dart';
 import 'search.dart';
 import 'shell.dart';
 import 'weasel.dart';
@@ -35,6 +36,7 @@ class HomePage extends StatelessWidget {
             children: [
               Text('Longer means a higher air quality index (AQI), averaged over 24 hours. $when'),
               CitySearch(cities: cities, onPick: (city) => Shell.of(context).openCity(city.slug, city.name, city.state)),
+              if (cities.isNotEmpty) _MyLocation(cities: cities),
               if (source.failed)
                 const Failed()
               else if (home == null)
@@ -69,4 +71,42 @@ class HomePage extends StatelessWidget {
           );
         },
       );
+}
+
+class _MyLocation extends StatefulWidget {
+  const _MyLocation({required this.cities});
+  final List<City> cities;
+
+  @override
+  State<_MyLocation> createState() => _MyLocationState();
+}
+
+class _MyLocationState extends State<_MyLocation> {
+  bool _busy = false;
+  String? _problem;
+
+  Future<void> _find() async {
+    setState(() {
+      _busy = true;
+      _problem = null;
+    });
+    final (finding, place) = await findMyCity(widget.cities, ask: true);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _problem = switch (finding) {
+        Finding.found => null,
+        Finding.denied => 'Location is not allowed. You can search your city instead.',
+        Finding.unknown => 'Your location was not found. Turn on location, or search your city.',
+        Finding.tooFar => 'No city within 100 km of you has a reading now.',
+      };
+    });
+    if (place != null) Shell.of(context).openCity(place.slug, place.name, place.state);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+        PillButton(_busy ? 'Finding your city…' : 'Use my location', icon: Icons.my_location, onTap: _busy ? null : _find),
+        if (_problem != null) Text(_problem!),
+      ]);
 }

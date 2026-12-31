@@ -10,6 +10,7 @@ import 'compare_page.dart';
 import 'data.dart';
 import 'home_page.dart';
 import 'look.dart';
+import 'phone.dart';
 import 'stations_page.dart';
 
 class Shell extends StatefulWidget {
@@ -48,7 +49,8 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
 
   Future<void> switchTheme() async {
     setState(() => _dark = !_isDark);
-    (await SharedPreferences.getInstance()).setBool('dark', _dark!);
+    await (await SharedPreferences.getInstance()).setBool('dark', _dark!);
+    await refreshWidget(); // it uses the same colours
   }
 
   @override
@@ -58,6 +60,25 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     SharedPreferences.getInstance().then((saved) {
       if (mounted) setState(() => _dark ??= saved.getBool('dark'));
     });
+    void open(Place place) => openCity(place.slug, place.name, place.state);
+    onWidgetTap(open);
+    openedCity().then((place) => place == null || !mounted ? null : open(place));
+    _updateWidget();
+  }
+
+  /// Every visit gives the widget the newest reading, and the nearest city if it follows the phone.
+  Future<void> _updateWidget() async {
+    final mine = await savedCity();
+    if (mine == null) return;
+    if (mine.follow) {
+      try {
+        final home = await load('home.json');
+        await findMyCity([for (final city in home.json['cities']) City(city)], ask: false);
+      } on Exception {
+        // No connection: keep the city from last time.
+      }
+    }
+    await refreshWidget();
   }
 
   @override
@@ -69,7 +90,10 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   // Coming back to the app after half an hour loads the newest readings.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && DateTime.now().difference(lastRefresh).inMinutes >= 30) refresh();
+    if (state == AppLifecycleState.resumed && DateTime.now().difference(lastRefresh).inMinutes >= 30) {
+      refresh();
+      _updateWidget();
+    }
   }
 
   @override

@@ -116,7 +116,7 @@ class _Table extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    Widget cell(Widget child) => Padding(padding: const EdgeInsets.fromLTRB(2, 9, 3, 9), child: child);
+    Widget cell(Widget child) => Padding(padding: const EdgeInsets.fromLTRB(2, 9, 1, 9), child: child);
     return LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -153,9 +153,9 @@ class _Score extends StatelessWidget {
     final look = Look.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('${value ?? '–'}', style: textStyle(look.text, size: 18, weight: bold, height: 1.2)),
-      Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-        Dot(value, size: 9),
-        Text(levelName(value), style: textStyle(look.text, size: 13)),
+      Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
+        Dot(value, size: 8),
+        Text(levelName(value), style: textStyle(look.text, size: 12.5)),
       ]),
     ]);
   }
