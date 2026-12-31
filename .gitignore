@@ -10,3 +10,7 @@ dbt/.user.yml
 *.duckdb.wal
 /store/
 logs/
+site/node_modules/
+site/.next/
+site/out/
+site/public/data/

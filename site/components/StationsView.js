@@ -1,0 +1,118 @@
+"use client";
+
+import { useState } from "react";
+import { useData } from "@/lib/data";
+import { day } from "@/lib/time";
+import { Card, Empty, Failed, Loading, StaleNotice } from "./Parts";
+
+const STEP = 10;
+const LABELS = ["Reliable", "Watch", "Unreliable"];
+const HOUR_KINDS = [
+  { letter: "r", name: "Received" }, { letter: "m", name: "Missing" },
+  { letter: "s", name: "Stuck" }, { letter: "f", name: "No feed" },
+];
+
+function HourGrid({ station, weekStart }) {
+  const count = (letter) => station.week.split(letter).length - 1;
+  const days = Array.from({ length: 7 }, (_, i) => ({
+    name: day(new Date(weekStart).getTime() + i * 86400000), hours: station.week.slice(i * 24, i * 24 + 24),
+  }));
+  const kinds = HOUR_KINDS.filter(({ letter }) => letter !== "f" || count("f"));
+  return (
+    <>
+      <div className="hours" role="img"
+        aria-label={kinds.map(({ letter, name }) => `${name} ${count(letter)} hours`).join(", ")}>
+        <span />{["12 am", "6 am", "12 pm", "6 pm"].map((time) => <small key={time}>{time}</small>)}
+        {days.map(({ name, hours }) => (
+          <div key={name}><small>{name}</small>{[...hours].map((letter, i) => <i key={i} className={`hour ${letter === "-" ? "none" : letter}`} />)}</div>
+        ))}
+      </div>
+      <ul className="key">
+        {kinds.map(({ letter, name }) => <li key={letter}><i className={`hour ${letter}`} />{name} {count(letter)} h</li>)}
+      </ul>
+    </>
+  );
+}
+
+export default function StationsView() {
+  const { data, failed, retry } = useData(["stations.json"]);
+  const all = data?.[0].stations;
+  const [city, setCity] = useState("");
+  const [shown, setShown] = useState(STEP);
+  const [picked, setPicked] = useState(null);
+
+  const stations = all?.filter((station) => !city || station.slug === city);
+  const cities = all && [...new Map(all.map((station) => [station.slug, station.city]))].sort((a, b) => a[1].localeCompare(b[1]));
+  const station = stations?.find((item) => item.id === picked) || stations?.[0];
+  const scored = stations?.some((item) => item.score != null);
+  const totals = [["Stations", stations?.length], ...LABELS.map((label) =>
+    [label, scored ? stations.filter((item) => item.label === label).length : stations && "–"])];
+
+  return (
+    <>
+      {data && <StaleNotice latest={data[0].latest} />}
+      <div className="heading">
+        <div>
+          <h1>Station health</h1>
+          <p>How complete and believable each station’s readings are, over 30 days</p>
+        </div>
+        <select aria-label="City" value={city} disabled={!all}
+          onChange={(event) => { setCity(event.target.value); setShown(STEP); setPicked(null); }}>
+          <option value="">All cities</option>
+          {cities?.map(([slug, name]) => <option key={slug} value={slug}>{name}</option>)}
+        </select>
+      </div>
+      {failed ? <Failed retry={retry} /> : (
+        <>
+          <dl className="totals">
+            {totals.map(([name, value]) => <div key={name} className="card"><dt>{name}</dt><dd>{value ?? "…"}</dd></div>)}
+          </dl>
+          <div className="stations">
+            <Card title="Reliability score" note={scored ? "Lowest first" : "By name"}>
+              {!stations ? <Loading rows={8} height={56} /> : (
+                <>
+                  {!scored && <p className="note">Scores appear once a station has 24 hours of records.</p>}
+                  <ul className="scores">
+                    {stations.slice(0, shown).map((item) => (
+                      <li key={item.id}>
+                        <button onClick={() => setPicked(item.id)} aria-pressed={item === station}>
+                          <span className="place">
+                            <b>{item.name}</b>
+                            <small>{item.missing} h missing, {item.stuck} h stuck of {item.expected} h</small>
+                          </span>
+                          <span className="score"><b>{item.score ?? "–"}</b><small>{item.label}</small></span>
+                          <span className="bar"><i style={{ width: `${item.score ?? 0}%` }} /></span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {shown < stations.length && (
+                    <button className="button" onClick={() => setShown(shown + STEP * 2)}>
+                      Show more ({stations.length - shown} left)
+                    </button>
+                  )}
+                </>
+              )}
+            </Card>
+            <div className="stack side">
+              <Card title={station ? station.name : "Hour by hour"} note="Last 7 days, IST">
+                {!stations ? <Loading rows={1} height={190} /> : station
+                  ? <HourGrid station={station} weekStart={data[0].weekStart} />
+                  : <Empty title="Nothing to show" />}
+              </Card>
+              <Card title="How the score works" note="Our own rule">
+                <div className="rules">
+                  <strong>Score = good hours ÷ expected hours × 100</strong>
+                  <p>Missing: the feed came, but this station had no reading.</p>
+                  <p>Stuck: none of its values changed for 6 hours or more.</p>
+                  <p>Hours when the whole feed was missing are not counted.</p>
+                  <p>Reliable 90 or more. Watch 75 to 89. Unreliable below 75.</p>
+                </div>
+              </Card>
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
