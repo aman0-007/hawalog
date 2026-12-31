@@ -17,7 +17,7 @@ from pathlib import Path
 
 IST = timedelta(hours=5, minutes=30)
 POLLUTANTS = ["PM2.5", "PM10", "NO2", "O3", "CO", "SO2", "NH3"]
-STATUS_LETTER = {"received": "r", "missing": "m", "stuck": "s"}
+STATUS_LETTER = {"received": "r", "missing": "m", "stuck": "s", "jump": "j"}
 
 
 def make_slugs(places):
@@ -99,7 +99,7 @@ def export(db, out):
         })
     write(out / "home.json", {"latest": iso(latest), "first": iso(first), "cities": cities})
 
-    # Last 7 Indian days, one letter per hour: r received, m missing, s stuck,
+    # Last 7 Indian days, one letter per hour: r received, m missing, s stuck, j jump,
     # f no feed at all, - before we began or still in the future.
     midnight = latest + IST
     midnight = midnight.replace(hour=0) - timedelta(days=6) - IST
@@ -114,15 +114,16 @@ def export(db, out):
     stations = [
         {
             "id": station_id, "name": name, "city": city, "slug": slugs[state, city],
-            "score": score, "label": label, "expected": expected, "missing": missing, "stuck": stuck,
+            "score": score, "label": label, "expected": expected, "missing": missing, "stuck": stuck, "jump": jump, "far": far,
             "week": "".join(
                 status[station_id].get(h, "f" if feed.get(h) is False else "-") for h in week
             ),
         }
-        for station_id, name, city, state, score, label, expected, missing, stuck in rows("""
-            select station_id, station, city, state, score, label, hours_expected, hours_missing, hours_stuck
+        for station_id, name, city, state, score, label, expected, missing, stuck, jump, far in rows("""
+            select station_id, station, city, state, score, label,
+                hours_expected, hours_missing, hours_stuck, hours_jump, is_far_from_neighbours
             from mart_station_reliability inner join dim_station using (station_id)
-            order by score nulls last, station
+            order by score nulls last, hours_missing + hours_stuck + hours_jump desc, station
         """)
     ]
     write(out / "stations.json", {

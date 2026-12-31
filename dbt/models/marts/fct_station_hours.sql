@@ -1,4 +1,8 @@
--- What each station did in each hour of the last {{ var('reliability_days') }} days: received, missing or stuck.
+-- What each station did in each hour of the last {{ var('reliability_days') }} days:
+--   missing   the feed came, but this station had no reading
+--   stuck     nothing changed for {{ var('stuck_hours') }} hours, or a dust reading was flat for a whole day
+--   jump      a score moved further in one hour than an average can
+--   received  a normal reading
 -- Hours without any CPCB feed are left out, because that is not the station's fault.
 with hours as (
     select reading_at_utc
@@ -8,19 +12,33 @@ with hours as (
             - interval {{ var('reliability_days') }} days
 ),
 
+changes as (
+    select
+        *,
+        case when reading_at_utc - lag(reading_at_utc) over by_series = interval 1 hour
+            then abs(score - lag(score) over by_series) end as change
+    from {{ ref('stg_cpcb') }}
+    where score is not null
+    window by_series as (partition by station_id, pollutant order by reading_at_utc)
+),
+
 readings as (
-    -- one text that changes when any pollutant's value changes
     select
         station_id,
         reading_at_utc,
-        string_agg(concat_ws(':', pollutant, score_min, score, score_max), '|' order by pollutant) as all_values
-    from {{ ref('stg_cpcb') }}
-    where score is not null
+        -- one text that changes when any pollutant's value changes
+        string_agg(concat_ws(':', pollutant, score_min, score, score_max), '|' order by pollutant) as all_values,
+        -- the feed's range covers a day, and real dust levels never stay equal for a day
+        coalesce(bool_or(pollutant in ('PM2.5', 'PM10') and score_min = score_max), false) as is_flat,
+        -- Scores stop at 500. An average of at least 16 hours can move by 500 / 16 = 31
+        -- points in an hour, and one of at least 6 hours (CO and O3) by 500 / 6 = 83.
+        coalesce(bool_or(change > case when pollutant in ('CO', 'O3') then 83 else 31 end), false) as has_jump
+    from changes
     group by all
 ),
 
 grid as (
-    select station.station_id, hours.reading_at_utc, readings.all_values
+    select station.station_id, hours.reading_at_utc, readings.all_values, readings.is_flat, readings.has_jump
     from {{ ref('dim_station') }} as station
     inner join hours on hours.reading_at_utc >= station.first_seen_utc
     left join readings
@@ -45,7 +63,9 @@ select
     reading_at_utc,
     case
         when all_values is null then 'missing'
+        when is_flat then 'stuck'
         when count(*) over (partition by station_id, value_group) >= {{ var('stuck_hours') }} then 'stuck'
+        when has_jump then 'jump'
         else 'received'
     end as status
 from grouped

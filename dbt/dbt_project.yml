@@ -3,6 +3,7 @@ version: "1.0.0"
 profile: hawalog
 model-paths: ["models"]
 seed-paths: ["seeds"]
+test-paths: ["tests"]
 macro-paths: ["macros"]
 target-path: "target"
 
@@ -10,6 +11,7 @@ vars:
   store: ../store # folder that holds data/, change it with --vars
   reliability_days: 30
   stuck_hours: 6
+  far_points: 150 # PM2.5 points away from the city's other stations
 
 models:
   hawalog:

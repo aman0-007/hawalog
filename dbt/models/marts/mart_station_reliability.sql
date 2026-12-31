@@ -6,7 +6,8 @@ with counts as (
         count(*) as hours_expected,
         count(*) filter (status = 'received') as hours_good,
         count(*) filter (status = 'missing') as hours_missing,
-        count(*) filter (status = 'stuck') as hours_stuck
+        count(*) filter (status = 'stuck') as hours_stuck,
+        count(*) filter (status = 'jump') as hours_jump
     from {{ ref('fct_station_hours') }}
     group by all
 ),
@@ -18,11 +19,14 @@ scored as (
 )
 
 select
-    *,
+    scored.*,
     case
         when score is null then 'Too new'
         when score >= 90 then 'Reliable'
         when score >= 75 then 'Watch'
         else 'Unreliable'
-    end as label
+    end as label,
+    -- half a day or more away from its neighbours is worth a look
+    coalesce(far.hours_far, 0) >= 12 as is_far_from_neighbours
 from scored
+left join {{ ref('int_far_from_neighbours') }} as far using (station_id)

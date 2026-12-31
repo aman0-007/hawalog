@@ -47,9 +47,13 @@ models:
       - unique_together: {arguments: {columns: [state, city, day_ist]}}
 
   - name: fct_station_hours
-    description: Whether each station's hour was received, missing or stuck.
+    description: Whether each station's hour was received, missing, stuck or a jump.
     data_tests:
       - unique_together: {arguments: {columns: [station_id, reading_at_utc]}}
+    columns:
+      - name: status
+        data_tests:
+          - accepted_values: {arguments: {values: [received, missing, stuck, jump]}}
 
   - name: mart_station_reliability
     description: Reliability score per station over the last 30 days.
