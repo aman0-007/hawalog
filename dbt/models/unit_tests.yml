@@ -1,0 +1,78 @@
+version: 2
+
+# These use small made-up inputs with known answers.
+unit_tests:
+  - name: concentration_becomes_the_right_score
+    description: 24 hours at 81 give 170 for PM2.5. Too few hours give nothing.
+    model: int_openaq_scores
+    given:
+      - input: ref('int_reading_hours')
+        rows:
+          - {reading_at_utc: 2026-01-02 00:30:00, has_cpcb: false}
+          - {reading_at_utc: 2026-01-02 01:30:00, has_cpcb: true}
+      - input: ref('stg_openaq')
+        format: sql
+        rows: |
+          select 'a' as station_id, 'PM2.5' as pollutant, 81.0::double as concentration,
+              timestamp '2026-01-02 00:30:00' - n * interval 1 hour as hour_end_utc
+          from range(24) as t(n)
+          union all
+          select 'a', 'CO', case when n < 8 then 1.6 else 30 end,
+              timestamp '2026-01-02 00:30:00' - n * interval 1 hour from range(24) as t(n)
+          union all
+          select 'a', 'PM10', 9999, timestamp '2026-01-02 00:30:00' - n * interval 1 hour
+          from range(16) as t(n)
+          union all
+          select 'a', 'NO2', 50, timestamp '2026-01-02 00:30:00' - n * interval 1 hour
+          from range(15) as t(n)
+      - input: ref('seed_aqi_breakpoints')
+    expect:
+      rows:
+        - {pollutant: PM2.5, hours_used: 24, score: 170}
+        - {pollutant: CO, hours_used: 8, score: 80}
+        - {pollutant: PM10, hours_used: 16, score: 500}
+
+  - name: aqi_needs_three_pollutants_and_pm
+    model: fct_station_aqi
+    given:
+      - input: ref('fct_readings')
+        rows:
+          - {station_id: enough, pollutant: PM2.5, reading_at_utc: 2026-01-01 00:30:00, score: 120, source: cpcb}
+          - {station_id: enough, pollutant: NO2, reading_at_utc: 2026-01-01 00:30:00, score: 40, source: cpcb}
+          - {station_id: enough, pollutant: CO, reading_at_utc: 2026-01-01 00:30:00, score: 60, source: cpcb}
+          - {station_id: two_only, pollutant: PM2.5, reading_at_utc: 2026-01-01 00:30:00, score: 120, source: cpcb}
+          - {station_id: two_only, pollutant: CO, reading_at_utc: 2026-01-01 00:30:00, score: 60, source: cpcb}
+          - {station_id: no_pm, pollutant: NO2, reading_at_utc: 2026-01-01 00:30:00, score: 40, source: cpcb}
+          - {station_id: no_pm, pollutant: CO, reading_at_utc: 2026-01-01 00:30:00, score: 60, source: cpcb}
+          - {station_id: no_pm, pollutant: O3, reading_at_utc: 2026-01-01 00:30:00, score: 70, source: cpcb}
+    expect:
+      rows:
+        - {station_id: enough, aqi: 120, category: Moderate, main_pollutant: PM2.5}
+        - {station_id: two_only, aqi: null, category: null, main_pollutant: null}
+        - {station_id: no_pm, aqi: null, category: null, main_pollutant: null}
+
+  - name: six_equal_hours_are_stuck
+    description: Six equal hours are stuck, five are not, and an empty hour is missing.
+    model: fct_station_hours
+    given:
+      - input: ref('int_reading_hours')
+        format: sql
+        rows: |
+          select timestamp '2026-01-01 00:30:00' + n * interval 1 hour as reading_at_utc, true as has_cpcb
+          from range(12) as t(n)
+      - input: ref('dim_station')
+        rows:
+          - {station_id: a, first_seen_utc: 2026-01-01 00:30:00}
+      - input: ref('stg_cpcb')
+        format: sql
+        rows: |
+          select 'a' as station_id, 'PM2.5' as pollutant,
+              timestamp '2026-01-01 00:30:00' + n * interval 1 hour as reading_at_utc,
+              case when n < 6 then 50 else 60 end as score, 10 as score_min, 90 as score_max
+          from range(11) as t(n)
+    expect:
+      format: sql
+      rows: |
+        select 'a' as station_id, timestamp '2026-01-01 00:30:00' + n * interval 1 hour as reading_at_utc,
+            case when n < 6 then 'stuck' when n < 11 then 'received' else 'missing' end as status
+        from range(12) as t(n)

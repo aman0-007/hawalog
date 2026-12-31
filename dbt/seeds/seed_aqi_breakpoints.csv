@@ -1,0 +1,37 @@
+pollutant,category,value_low,value_high,aqi_low,aqi_high
+PM2.5,Good,0,30,0,50
+PM2.5,Satisfactory,30,60,50,100
+PM2.5,Moderate,60,90,100,200
+PM2.5,Poor,90,120,200,300
+PM2.5,Very poor,120,250,300,400
+PM2.5,Severe,250,380,400,500
+PM10,Good,0,50,0,50
+PM10,Satisfactory,50,100,50,100
+PM10,Moderate,100,250,100,200
+PM10,Poor,250,350,200,300
+PM10,Very poor,350,430,300,400
+PM10,Severe,430,510,400,500
+NO2,Good,0,40,0,50
+NO2,Satisfactory,40,80,50,100
+NO2,Moderate,80,180,100,200
+NO2,Poor,180,280,200,300
+NO2,Very poor,280,400,300,400
+NO2,Severe,400,520,400,500
+O3,Good,0,50,0,50
+O3,Satisfactory,50,100,50,100
+O3,Moderate,100,168,100,200
+O3,Poor,168,208,200,300
+O3,Very poor,208,748,300,400
+O3,Severe,748,1287,400,500
+SO2,Good,0,40,0,50
+SO2,Satisfactory,40,80,50,100
+SO2,Moderate,80,380,100,200
+SO2,Poor,380,800,200,300
+SO2,Very poor,800,1600,300,400
+SO2,Severe,1600,2400,400,500
+CO,Good,0,1,0,50
+CO,Satisfactory,1,2,50,100
+CO,Moderate,2,10,100,200
+CO,Poor,10,17,200,300
+CO,Very poor,17,34,300,400
+CO,Severe,34,51,400,500

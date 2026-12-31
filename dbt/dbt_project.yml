@@ -1,0 +1,25 @@
+name: hawalog
+version: "1.0.0"
+profile: hawalog
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+target-path: "target"
+
+vars:
+  store: ../store # folder that holds data/, change it with --vars
+  reliability_days: 30
+  stuck_hours: 6
+
+models:
+  hawalog:
+    staging: {+materialized: table}
+    intermediate: {+materialized: table}
+    marts: {+materialized: table}
+
+seeds:
+  hawalog:
+    seed_station_map:
+      +column_types: {openaq_location_id: bigint}
+    seed_aqi_breakpoints:
+      +column_types: {value_low: double, value_high: double, aqi_low: double, aqi_high: double}

@@ -1,0 +1,31 @@
+version: 2
+
+models:
+  - name: stg_cpcb
+    description: CPCB feed, cleaned. Values are AQI scores, not concentrations.
+    data_tests:
+      - unique_together: {arguments: {columns: [station_id, pollutant, reading_at_utc]}}
+    columns:
+      - {name: station_id, data_tests: [not_null]}
+      - {name: reading_at_utc, data_tests: [not_null]}
+      - name: pollutant
+        data_tests:
+          - accepted_values: {arguments: {values: [PM2.5, PM10, NO2, O3, CO, SO2, NH3]}}
+      - name: score
+        data_tests:
+          - between: {arguments: {low: 0, high: 500}}
+
+  - name: stg_openaq
+    description: OpenAQ hourly concentrations in µg/m³ (CO in mg/m³).
+    data_tests:
+      - unique_together: {arguments: {columns: [station_id, pollutant, hour_end_utc]}}
+    columns:
+      - {name: pollutant, data_tests: [not_null]}
+
+  - name: stg_runs
+    description: One row per hourly fetch run.
+    columns:
+      - {name: run_id, data_tests: [unique, not_null]}
+      - name: status
+        data_tests:
+          - accepted_values: {arguments: {values: [ok, empty, failed]}}

@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: dim_station
+    description: One row per station.
+    columns:
+      - {name: station_id, data_tests: [unique, not_null]}
+      - {name: city, data_tests: [not_null]}
+
+  - name: fct_readings
+    description: Every AQI score, from CPCB or from OpenAQ for hours CPCB missed.
+    data_tests:
+      - unique_together: {arguments: {columns: [station_id, pollutant, reading_at_utc]}}
+    columns:
+      - name: station_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_station'), field: station_id}}
+      - name: score
+        data_tests:
+          - not_null
+          - between: {arguments: {low: 0, high: 500}}
+
+  - name: fct_station_aqi
+    description: AQI per station and hour, by CPCB's minimum data rule.
+    data_tests:
+      - unique_together: {arguments: {columns: [station_id, reading_at_utc]}}
+
+  - name: mart_city_aqi
+    description: AQI per city and hour, the average of its stations.
+    data_tests:
+      - unique_together: {arguments: {columns: [state, city, reading_at_utc]}}
+    columns:
+      - {name: aqi, data_tests: [not_null]}
+      - name: category
+        data_tests:
+          - accepted_values:
+              arguments: {values: [Good, Satisfactory, Moderate, Poor, Very poor, Severe]}
+
+  - name: fct_station_hours
+    description: Whether each station's hour was received, missing or stuck.
+    data_tests:
+      - unique_together: {arguments: {columns: [station_id, reading_at_utc]}}
+
+  - name: mart_station_reliability
+    description: Reliability score per station over the last 30 days.
+    columns:
+      - name: station_id
+        data_tests:
+          - unique
+          - relationships: {arguments: {to: ref('dim_station'), field: station_id}}
+      - name: score
+        data_tests:
+          - between: {arguments: {low: 0, high: 100}}
