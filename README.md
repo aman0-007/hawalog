@@ -1,47 +1,54 @@
 # HawaLog
 
-An India air quality tracker. It saves official station readings every hour, because the
-government feed only shows the latest values and keeps no history.
+Air quality in India, hour by hour, and which stations you can trust.
 
-**Live site:** https://aman0-007.github.io/hawalog/
+**Live site: https://aman0-007.github.io/hawalog/**
 
-**Status:** stage 5 of 6. Next: more faulty-sensor checks.
+![HawaLog home page with a map of India and the worst and best cities](docs/home.png)
 
+The government's air quality feed shows only the latest reading. Once an hour passes, that reading is
+gone. HawaLog saves the feed every hour, so it can show trends and spot stations that stop reporting,
+freeze or misbehave. It covers about 565 stations in 290 cities, runs by itself and costs nothing.
+
+## How it works
+
+```mermaid
+flowchart LR
+    cpcb[CPCB feed] -->|every hour| raw[(Parquet files<br>data branch)]
+    openaq[OpenAQ API] -->|once a day, only gaps| raw
+    raw --> dbt[dbt + DuckDB<br>models and tests]
+    dbt -->|tests pass| json[JSON files] --> site[Next.js static site] --> pages[GitHub Pages]
 ```
-CPCB feed  -- hourly -->  data/raw     --+
-                                         +-->  dbt + DuckDB  -->  JSON  -->  Next.js site on GitHub Pages
-OpenAQ API -- daily  -->  data/openaq  --+
-```
 
-## How the hourly fetch works
+GitHub Actions runs every step. There is no server and no database to look after.
 
-1. GitHub Actions starts a run at minute 20 of every hour (GitHub may start it late).
-2. Python asks the [CPCB feed on data.gov.in](https://www.data.gov.in/resource/real-time-air-quality-index-various-locations) for every record, up to 3 tries.
-3. The rows are saved as one new Parquet file. Old files are never changed.
-4. A small log records what happened, including empty and failed runs.
-
-| Result | Data file | Log | Run on GitHub |
-| --- | --- | --- | --- |
-| Rows arrived | Saved | `ok` | Green |
-| No rows after 3 tries | None | `empty` | Green |
-| Error after 3 tries | None | `failed` | Red |
-
-## Where things are
-
-| Branch | What | Path |
+| Workflow | When | What it does |
 | --- | --- | --- |
-| `main` | Code | `src/hawalog/fetch_cpcb.py` |
-| `data` | Readings | `data/raw/YYYY/MM/DD/HH.parquet` (hours in UTC) |
-| `data` | Run logs | `data/logs/YYYY/MM/DD/HH_<run id>.json` |
+| Hourly fetch | Minute 20 of every hour | Saves the feed as one new Parquet file, with up to 3 tries |
+| Daily gap fill | 9:10 am IST | Fills hours the feed missed, from OpenAQ |
+| Website | After each of the two above | Builds and tests the models, then publishes the site |
+| Tests | On every push | Runs the Python tests |
 
-Raw values are kept exactly as text, including `NA`. Cleaning happens later in dbt.
+If a dbt test fails, nothing is published and the last good site stays online. When the newest reading
+is over 6 hours old, the site says so.
 
-## The feed holds AQI scores, not concentrations
+## Why these tools
 
-I checked this for about 35 stations. I took OpenAQ's hourly µg/m³ values, applied CPCB's breakpoints
-and compared the result with the feed for the same hour (30 Dec 2026, 10 pm IST).
+| Choice | Reason |
+| --- | --- |
+| Parquet files on a `data` branch | Small, typed and free to keep. Raw files are never changed, so any model can be rebuilt. |
+| DuckDB | Reads the Parquet files directly. The data is far too small to need Spark or a warehouse. |
+| dbt | Every rule is a tested SQL model, in clear steps. |
+| GitHub Actions | One hourly job does not need Airflow. |
+| Static site | Free, fast and nothing to keep running. |
 
-| Pollutant | Average over | Typical difference from the feed |
+## What I found in the data
+
+**The feed holds AQI scores, not concentrations.** Its page does not say so, but CO values of 40 or more
+could not be mg/m³. I tested it on about 35 stations: I took OpenAQ's hourly µg/m³ values, applied CPCB's
+breakpoints and compared the result with the feed for the same hour (30 Dec 2026, 10 pm IST).
+
+| Pollutant | Average over | Typical (median) difference |
 | --- | --- | --- |
 | NO2, SO2 | 24 hours | 0 points |
 | PM10 | 24 hours | 1 point |
@@ -49,7 +56,8 @@ and compared the result with the feed for the same hour (30 Dec 2026, 10 pm IST)
 | CO | 8 hours | 1 point |
 | O3 | 8 hours | 0 points |
 
-"Typical" is the median. So a station's AQI is simply its highest score in the feed.
+**The feed ignores Python's default name.** Requests called `python-requests` hang until they fail with
+HTTP 502, while the same request from curl works. Sending the project's own User-Agent fixed it.
 
 ## How AQI is worked out
 
@@ -57,64 +65,71 @@ This follows CPCB's [National Air Quality Index](https://smartnet.niua.org/sites
 
 - **Station:** the highest pollutant score, only if there are at least 3 pollutants and one is PM2.5 or PM10.
 - **City:** the average of its stations, as in CPCB's daily bulletin.
-- **Gaps:** when CPCB's feed misses an hour, OpenAQ concentrations are averaged and turned into scores with CPCB's breakpoints. CPCB gives no upper limit for "Severe", so scores there use a common extension and stop at 500.
+- **Gaps:** OpenAQ concentrations are averaged and turned into scores with CPCB's breakpoints. CPCB gives
+  no upper limit for "Severe", so scores there use a common extension and stop at 500.
+
+## How faulty sensors are found
+
+Each station gets a reliability score: good hours ÷ expected hours × 100, over 30 days. This is the
+project's own rule, not CPCB's.
+
+| Problem | Rule | Why |
+| --- | --- | --- |
+| Missing | The feed came, but the station had no reading | |
+| Stuck | Nothing changed for 6 hours, or PM was flat for a whole day | Real dust levels always move |
+| Jump | A score moved over 31 points in an hour (83 for CO and O3) | Scores stop at 500, so an average of 16 hours cannot move more than 500 ÷ 16 |
+
+Two more checks do not lower the score. A station far from others in its city for 12 hours is marked for a
+closer look, because dirty corners are real. PM2.5 above PM10 gives a test warning, because PM10 includes PM2.5.
 
 ## Models
 
 | Model | One row per |
 | --- | --- |
 | `stg_cpcb`, `stg_openaq` | station, pollutant and hour |
+| `stg_runs` | fetch run |
+| `int_reading_hours` | hour, and whether the feed covered it |
+| `int_openaq_scores` | station, pollutant and missed hour |
+| `int_far_from_neighbours` | station |
 | `dim_station` | station |
 | `fct_readings` | station, pollutant and hour, from both sources |
 | `fct_station_aqi` | station and hour |
-| `mart_city_aqi` | city and hour |
-| `mart_city_pollutants` | city, pollutant and hour |
-| `mart_city_daily` | city and Indian day |
-| `fct_station_hours` | station and hour: received, missing or stuck |
-| `mart_station_reliability` | station, over the last 30 days |
+| `fct_station_hours` | station and hour: received, missing, stuck or jump |
+| `mart_city_aqi`, `mart_city_pollutants`, `mart_city_daily` | city and hour, pollutant or day |
+| `mart_station_reliability` | station |
 
-The reliability score is this project's own rule: good hours ÷ expected hours × 100. A station is
-"stuck" when none of its values change for 6 hours. Hours when the whole feed was missing do not count.
+## Known limits
 
-## Run the tests
+- GitHub can start a scheduled run late or skip it. The gap fill covers most of those hours.
+- About 415 stations are matched to OpenAQ. The others cannot be gap-filled.
+- Records began on 31 December 2026, so long trends will take time.
+- The files grow by about 470 MB a year. Old hours will need combining into monthly files.
+
+## Run it yourself
+
+Python 3.13 and Node 22.
 
 ```
-pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt -r requirements-dbt.txt
 pytest
-```
 
-The tests use fake records and no network. To build the models on real data:
-
-```
-pip install -r requirements-dbt.txt
-git worktree add store data
+git fetch origin data && git worktree add store data
 cd dbt && dbt build --profiles-dir . && cd ..
-```
 
-To see the website on your computer, after building the models:
-
-```
 python scripts/export_site.py dbt/hawalog.duckdb site/public/data
 cd site && npm install && npm run dev
 ```
 
-## How the website stays fresh
+To run your own copy on GitHub:
 
-There is no server. After every hourly fetch, GitHub Actions rebuilds the models, writes them as small
-JSON files, builds plain HTML pages and publishes them to GitHub Pages. If a dbt test fails, nothing is
-published and the last good version stays online. When the newest reading is over 6 hours old, the site
-says so.
-
-## Set up your own copy
-
-Get a free API key from [data.gov.in](https://www.data.gov.in) and save it as a GitHub Actions
-secret named `DATA_GOV_API_KEY`, and a free [OpenAQ](https://explore.openaq.org/register) key named
-`OPENAQ_API_KEY`. Create an empty `data` branch. In **Settings > Pages**, set the source to
-**GitHub Actions**. Then run "Hourly fetch" from the Actions tab.
+1. Save a free key from [data.gov.in](https://www.data.gov.in) as the Actions secret `DATA_GOV_API_KEY`, and one
+   from [OpenAQ](https://explore.openaq.org/register) as `OPENAQ_API_KEY`.
+2. Create an empty `data` branch.
+3. In **Settings > Pages**, set the source to **GitHub Actions**.
+4. Run "Hourly fetch" from the Actions tab.
 
 ## Credits
 
-Data: Central Pollution Control Board (CPCB), Government of India, through data.gov.in.
-Gaps are filled from [OpenAQ](https://openaq.org).
-Map: state boundaries from [DataMeet](https://github.com/datameet/maps), CC BY 4.0, simplified.
-Icons: [Lucide](https://lucide.dev), ISC licence. Font: Poppins, SIL Open Font License.
+- Data: Central Pollution Control Board (CPCB), Government of India, through data.gov.in. Gaps from [OpenAQ](https://openaq.org).
+- Map: state boundaries from [DataMeet](https://github.com/datameet/maps), CC BY 4.0, simplified.
+- Icons: [Lucide](https://lucide.dev), ISC licence. Font: Poppins, SIL Open Font License.
