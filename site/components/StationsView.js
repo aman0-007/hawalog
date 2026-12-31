@@ -9,7 +9,8 @@ const STEP = 10;
 const LABELS = ["Reliable", "Watch", "Unreliable"];
 const HOUR_KINDS = [
   { letter: "r", name: "Received" }, { letter: "m", name: "Missing" },
-  { letter: "s", name: "Stuck" }, { letter: "f", name: "No feed" },
+  { letter: "s", name: "Stuck" }, { letter: "j", name: "Jump" },
+  { letter: "f", name: "No feed" },
 ];
 
 function HourGrid({ station, weekStart }) {
@@ -17,7 +18,7 @@ function HourGrid({ station, weekStart }) {
   const days = Array.from({ length: 7 }, (_, i) => ({
     name: day(new Date(weekStart).getTime() + i * 86400000), hours: station.week.slice(i * 24, i * 24 + 24),
   }));
-  const kinds = HOUR_KINDS.filter(({ letter }) => letter !== "f" || count("f"));
+  const kinds = HOUR_KINDS.filter(({ letter }) => "rms".includes(letter) || count(letter));
   return (
     <>
       <div className="hours" role="img"
@@ -68,7 +69,7 @@ export default function StationsView() {
             {totals.map(([name, value]) => <div key={name} className="card"><dt>{name}</dt><dd>{value ?? "…"}</dd></div>)}
           </dl>
           <div className="stations">
-            <Card title="Reliability score" note={scored ? "Lowest first" : "By name"}>
+            <Card title="Reliability score" note={scored ? "Lowest first" : "Most problems first"}>
               {!stations ? <Loading rows={8} height={56} /> : (
                 <>
                   {!scored && <p className="note">Scores appear once a station has 24 hours of records.</p>}
@@ -78,7 +79,10 @@ export default function StationsView() {
                         <button onClick={() => setPicked(item.id)} aria-pressed={item === station}>
                           <span className="place">
                             <b>{item.name}</b>
-                            <small>{item.missing} h missing, {item.stuck} h stuck of {item.expected} h</small>
+                            <small>
+                              {item.missing} h missing, {item.stuck} h stuck{item.jump > 0 && `, ${item.jump} h jumped`} of {item.expected} h
+                            </small>
+                            {item.far && <small>Far from nearby stations today</small>}
                           </span>
                           <span className="score"><b>{item.score ?? "–"}</b><small>{item.label}</small></span>
                           <span className="bar"><i style={{ width: `${item.score ?? 0}%` }} /></span>
@@ -104,9 +108,11 @@ export default function StationsView() {
                 <div className="rules">
                   <strong>Score = good hours ÷ expected hours × 100</strong>
                   <p>Missing: the feed came, but this station had no reading.</p>
-                  <p>Stuck: none of its values changed for 6 hours or more.</p>
+                  <p>Stuck: nothing changed for 6 hours, or the dust reading (PM) was flat for a whole day.</p>
+                  <p>Jump: a value moved further in one hour than a long average can.</p>
                   <p>Hours when the whole feed was missing are not counted.</p>
                   <p>Reliable 90 or more. Watch 75 to 89. Unreliable below 75.</p>
+                  <p>“Far from nearby stations” is only a hint. It does not lower the score, because some places really are dirtier.</p>
                 </div>
               </Card>
             </div>

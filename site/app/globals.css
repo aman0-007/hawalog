@@ -170,6 +170,7 @@ select { min-height: 48px; padding: 0 12px; border: 1px solid var(--text-soft); 
 .hour.r { background: var(--action); }
 .hour.m { border: 1px solid var(--text-soft); }
 .hour.s { background: radial-gradient(circle, var(--card) 28%, var(--text) 32%); }
+.hour.j { background: linear-gradient(135deg, var(--action) 50%, var(--text) 50%); }
 .hour.f { background: linear-gradient(var(--text-soft), var(--text-soft)) center / 60% 2px no-repeat; }
 .key { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; }
 .key li { display: flex; align-items: center; gap: 8px; }

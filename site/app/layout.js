@@ -7,6 +7,9 @@ import "./globals.css";
 export const metadata = {
   title: { default: "HawaLog: air quality in India", template: "%s | HawaLog" },
   description: "Current AQI, trends and station reliability for Indian cities, from official CPCB data.",
+  metadataBase: new URL("https://aman0-007.github.io"),
+  openGraph: { siteName: "HawaLog", type: "website", locale: "en_IN" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport = {
