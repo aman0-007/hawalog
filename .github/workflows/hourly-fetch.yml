@@ -59,7 +59,8 @@ jobs:
             exit 0
           fi
           git commit -m "Data for $(date -u +'%Y-%m-%d %H:00') UTC"
-          git push
+          # The daily gap fill may have pushed in the meantime, so take its files first.
+          git pull --rebase && git push
 
       - name: Mark the run as failed if the fetch failed
         if: steps.fetch.outcome == 'failure'
