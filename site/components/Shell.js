@@ -48,7 +48,7 @@ export default function Shell({ children }) {
         </p>
         <p>
           Map: <a href="https://github.com/datameet/maps">DataMeet</a>, CC BY 4.0, simplified.
-          Code: <a href="https://github.com/aman0-007/hawalog">GitHub</a>.
+          Code: <a href="https://github.com/aman0-007/wheezel">GitHub</a>.
         </p>
       </footer>
       <nav className="tabs" aria-label="Main">

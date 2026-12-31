@@ -24,7 +24,7 @@ import requests
 API_URL = "https://api.data.gov.in/resource/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69"
 # data.gov.in leaves requests named "python-requests" hanging until they fail
 # with HTTP 502, so every request must carry our own name.
-HEADERS = {"User-Agent": "HawaLog/1.0 (+https://github.com/aman0-007/hawalog)"}
+HEADERS = {"User-Agent": "HawaLog/1.0 (+https://github.com/aman0-007/wheezel)"}
 PAGE_SIZE = 5000  # the whole feed (about 4,000 rows) fits in one reply
 MAX_PAGES = 100  # safety stop, far above what the feed needs
 WAITS = [30, 120]  # seconds to wait after try 1 and try 2, so 3 tries in total

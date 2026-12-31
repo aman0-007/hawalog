@@ -2,9 +2,9 @@
 
 Air quality in India, day by day, and which stations you can trust.
 
-**Live site: https://aman0-007.github.io/hawalog/**
+**Live site: https://aman0-007.github.io/wheezel/**
 
-The longer the weasel, the worse the air. (The project began as HawaLog, so the repo and the Python package keep that name.)
+The longer the weasel, the worse the air. (The project began as HawaLog, so the Python package keeps that name.)
 
 ![Wheezel home page: white weasels as bars, longer for cities with worse air](docs/home.png)
 
