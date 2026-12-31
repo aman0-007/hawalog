@@ -36,7 +36,7 @@ Raw values are kept exactly as text, including `NA`. Cleaning happens later in d
 
 ## The feed holds AQI scores, not concentrations
 
-I checked this for 40 stations. I took OpenAQ's hourly µg/m³ values, applied CPCB's breakpoints
+I checked this for about 35 stations. I took OpenAQ's hourly µg/m³ values, applied CPCB's breakpoints
 and compared the result with the feed for the same hour (30 Dec 2026, 10 pm IST).
 
 | Pollutant | Average over | Typical difference from the feed |
@@ -51,7 +51,7 @@ and compared the result with the feed for the same hour (30 Dec 2026, 10 pm IST)
 
 ## How AQI is worked out
 
-This follows CPCB's [National Air Quality Index](https://cpcb.nic.in/National-Air-Quality-Index/) method.
+This follows CPCB's [National Air Quality Index](https://smartnet.niua.org/sites/default/files/resources/Air%20Quality%20Index.pdf) method.
 
 - **Station:** the highest pollutant score, only if there are at least 3 pollutants and one is PM2.5 or PM10.
 - **City:** the average of its stations, as in CPCB's daily bulletin.
