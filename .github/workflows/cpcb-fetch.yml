@@ -1,18 +1,18 @@
-name: Hourly fetch
+name: CPCB fetch
 
 on:
   schedule:
-    - cron: "20 * * * *" # minute 20 of every hour, UTC
+    - cron: "37 */3 * * *" # every 3 hours. In India: 12:07, 3:07, 6:07 and 9:07, am and pm
   workflow_dispatch: # adds a "Run workflow" button
   push:
     branches: [main]
-    paths: ["src/hawalog/fetch_cpcb.py", ".github/workflows/hourly-fetch.yml"]
+    paths: ["src/hawalog/fetch_cpcb.py", ".github/workflows/cpcb-fetch.yml"]
 
 permissions:
   contents: write # needed to push files to the data branch
 
 concurrency: # never let two runs write at the same time
-  group: hourly-fetch
+  group: cpcb-fetch
   cancel-in-progress: false
 
 jobs:
@@ -59,7 +59,7 @@ jobs:
             exit 0
           fi
           git commit -m "Data for $(date -u +'%Y-%m-%d %H:00') UTC"
-          # The daily gap fill may have pushed in the meantime, so take its files first.
+          # The OpenAQ fetch may have pushed in the meantime, so take its files first.
           git pull --rebase && git push
 
       - name: Mark the run as failed if the fetch failed

@@ -1,11 +1,11 @@
-"""Daily gap fill: OpenAQ hourly values -> one Parquet file per day with gaps.
+"""Twice a day: OpenAQ hourly values -> one Parquet file of new rows.
 
-A gap is an hour for which the CPCB feed gave us no reading. OpenAQ gets its
-values about half a day late, so this looks at finished days only, 2 to 6 days
-back. A day without gaps needs no file.
+The CPCB feed is read every 3 hours, so most hours have no CPCB reading. OpenAQ
+keeps history, so its values fill the hours in between. It gets them about half
+a day late, and not all stations at once. So each run asks again for the last
+3 days and saves only the rows we do not hold yet.
 
-OpenAQ gives concentrations. AQI scores are averages over 24 hours, so the file
-also holds the 24 hours before the first gap. dbt turns them into scores.
+OpenAQ gives concentrations. dbt turns them into AQI scores.
 """
 
 import argparse
@@ -14,7 +14,7 @@ import json
 import os
 import sys
 import time
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pyarrow as pa
@@ -24,11 +24,10 @@ import requests
 from hawalog.fetch_cpcb import HEADERS, write_parquet
 
 API_URL = "https://api.openaq.org/v3"
-IST = timezone(timedelta(hours=5, minutes=30))
 PARAMETERS = {"pm25", "pm10", "no2", "o3", "so2", "co"}
 SECONDS_PER_CALL = 1.9  # keeps us under OpenAQ's 60 a minute and 2,000 an hour
-DAYS_BACK = range(6, 1, -1)  # oldest first
-MAX_FILLS = 2  # one day takes about 80 minutes, and a GitHub job may run for 6 hours
+LOOK_BACK = timedelta(hours=72)
+MAX_LOOK_BACK = timedelta(days=40)  # one call returns at most 1,000 hours
 STATION_MAP = Path(__file__).parents[2] / "dbt" / "seeds" / "seed_station_map.csv"
 SCHEMA = pa.schema([
     ("location_id", pa.int64()),
@@ -68,34 +67,25 @@ class OpenAQ:
         return None
 
 
-def to_utc(last_update):
-    """'31-12-2026 10:00:00' is Indian time. Return it in UTC."""
-    local = datetime.strptime(last_update, "%d-%m-%Y %H:%M:%S").replace(tzinfo=IST)
-    return local.astimezone(timezone.utc)
+def saved_rows(store, start):
+    """Return the (sensor, hour) pairs we already hold for hours after start."""
+    pairs = set()
+    for file in Path(store, "data/openaq").glob("*/*/*/*.parquet"):
+        # A file cannot hold hours later than the day it was saved.
+        if "/".join(file.parts[-4:-1]) >= start.strftime("%Y/%m/%d"):
+            table = pq.ParquetFile(file).read(["sensor_id", "hour_end_utc"])
+            pairs.update(zip(table["sensor_id"].to_pylist(), table["hour_end_utc"].to_pylist()))
+    return pairs
 
 
-def saved_hours(store, day):
-    """Hours of this Indian day for which we hold a CPCB reading."""
-    hours = set()
-    # An Indian day touches two UTC days, and a reading can be saved a little late.
-    for offset in (-1, 0, 1):
-        folder = Path(store, "data/raw", (day + timedelta(offset)).strftime("%Y/%m/%d"))
-        for file in folder.glob("*.parquet"):
-            column = pq.ParquetFile(file).read(["last_update"])["last_update"]
-            hours |= {to_utc(text) for text in column.unique().to_pylist() if text}
-    return hours
-
-
-def find_gaps(store, day):
-    """Hours of this Indian day with no reading, ignoring time before we began."""
-    files = sorted(Path(store, "data/raw").glob("*/*/*/*.parquet"))
-    if not files:
-        return []
-    column = pq.ParquetFile(files[0]).read(["last_update"])["last_update"]
-    began = min(to_utc(text) for text in column.unique().to_pylist() if text)
-    midnight = datetime(day.year, day.month, day.day, tzinfo=IST).astimezone(timezone.utc)
-    hours = [midnight + timedelta(hours=n) for n in range(24)]
-    return sorted(set(h for h in hours if h > began) - saved_hours(store, day))
+def find_start(store, now):
+    """Look back 3 days, or further if the last file is older than that."""
+    start = now - LOOK_BACK
+    files = sorted(Path(store, "data/openaq").glob("*/*/*/*.parquet"))
+    if files:
+        saved_at = datetime.strptime("/".join(files[-1].with_suffix("").parts[-4:]), "%Y/%m/%d/%H")
+        start = min(start, saved_at.replace(tzinfo=timezone.utc) - timedelta(hours=24))
+    return max(start, now - MAX_LOOK_BACK)
 
 
 def fetch_sensors(client, wanted):
@@ -139,57 +129,46 @@ def fetch_hours(client, sensors, start, end):
     return rows, failed
 
 
-def fill_day(store, day, client, wanted, run_id):
-    """Fill one day. Return its status."""
-    data_file = Path(store, "data/openaq", day.strftime("%Y/%m/%d.parquet"))
-    if data_file.exists():
-        return "already filled"
-    gaps = find_gaps(store, day)
-    if not gaps:
-        return "no gaps"
+def run(store, client, wanted, run_id, now=None):
+    """Do one run. Return its status."""
+    now = (now or datetime.now(timezone.utc)).replace(microsecond=0)
+    start = find_start(store, now)
     sensors = fetch_sensors(client, wanted)
-    print(f"{day}: {len(gaps)} gaps, asking {len(sensors)} sensors", flush=True)
-    rows, failed = fetch_hours(client, sensors, gaps[0] - timedelta(hours=24), gaps[-1])
-    # With most sensors failing, save nothing so that tomorrow's run tries again.
-    status = "failed" if not rows or failed > len(sensors) / 2 else "ok"
-    now = datetime.now(timezone.utc).replace(microsecond=0)
+    print(f"Asking {len(sensors)} sensors for hours since {start:%d %b %H:%M} UTC", flush=True)
+    rows, failed = fetch_hours(client, sensors, start, now)
+    # Values that OpenAQ gets later are picked up by the next run.
+    held = saved_rows(store, start)
+    new = [row for row in rows if (row["sensor_id"], row["hour_end_utc"]) not in held]
+    status = "failed" if failed > len(sensors) / 2 else "ok" if new else "empty"
     if status == "ok":
-        rows = [{**row, "fetched_at": now, "run_id": run_id} for row in rows]
-        write_parquet(pa.Table.from_pylist(rows, schema=SCHEMA), data_file)
+        new = [{**row, "fetched_at": now, "run_id": run_id} for row in new]
+        write_parquet(
+            pa.Table.from_pylist(new, schema=SCHEMA),
+            Path(store, "data/openaq", now.strftime("%Y/%m/%d/%H.parquet")),
+        )
     log = {
-        "run_id": run_id, "day_ist": day.isoformat(), "finished_at": now.isoformat(),
-        "status": status, "gap_hours_utc": [gap.strftime("%Y-%m-%dT%H:%MZ") for gap in gaps],
-        "sensors": len(sensors), "sensors_failed": failed, "row_count": len(rows),
+        "run_id": run_id, "started_at": now.isoformat(), "status": status,
+        "hours_from": start.isoformat(), "sensors": len(sensors), "sensors_failed": failed,
+        "rows_received": len(rows), "rows_new": len(new) if status == "ok" else 0,
     }
-    log_file = Path(store, "data/openaq_logs", day.strftime("%Y/%m"), f"{day:%d}_{run_id}.json")
+    log_file = Path(store, "data/openaq_logs", now.strftime("%Y/%m/%d"), f"{now:%H}_{run_id}.json")
     log_file.parent.mkdir(parents=True, exist_ok=True)
     log_file.write_text(json.dumps(log, indent=2) + "\n")
-    print(json.dumps({**log, "gap_hours_utc": len(gaps)}), flush=True)
+    print(json.dumps(log), flush=True)
     return status
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--store", default=".", help="folder that holds data/")
-    parser.add_argument("--day", type=date.fromisoformat, help="fill only this day, YYYY-MM-DD")
-    options = parser.parse_args()
+    store = parser.parse_args().store
     api_key = os.environ.get("OPENAQ_API_KEY", "").strip()
     if not api_key:
         sys.exit("OPENAQ_API_KEY is not set")
     with open(STATION_MAP, encoding="utf-8") as file:
         wanted = {int(row["openaq_location_id"]) for row in csv.DictReader(file)}
-    today = datetime.now(IST).date()
-    days = [options.day] if options.day else [today - timedelta(n) for n in DAYS_BACK]
     run_id = os.environ.get("RUN_ID") or f"local-{int(time.time())}"
-    client, results = OpenAQ(api_key), []
-    for day in days:
-        status = fill_day(options.store, day, client, wanted, run_id)
-        print(f"{day}: {status}", flush=True)
-        if status in ("ok", "failed"):
-            results.append(status)
-        if len(results) == MAX_FILLS:
-            break
-    sys.exit(1 if "failed" in results else 0)
+    sys.exit(1 if run(store, OpenAQ(api_key), wanted, run_id) == "failed" else 0)
 
 
 if __name__ == "__main__":

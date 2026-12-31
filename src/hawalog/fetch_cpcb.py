@@ -1,4 +1,4 @@
-"""Hourly fetch: CPCB air quality feed (data.gov.in) -> one Parquet file.
+"""Every 3 hours: CPCB air quality feed (data.gov.in) -> one Parquet file.
 
 One run does this:
   1. Ask the API for every record, page by page. Up to 3 tries.
@@ -122,7 +122,7 @@ def write_parquet(table, path):
 
 
 def run(store, api_key, run_id, session=None, now=None, sleep=time.sleep):
-    """Do one hourly run. Return its status."""
+    """Do one run. Return its status."""
     started = (now or datetime.now(timezone.utc)).replace(microsecond=0)
     folder = started.strftime("%Y/%m/%d")
     data_file = Path(store) / "data" / "raw" / folder / f"{started:%H}.parquet"

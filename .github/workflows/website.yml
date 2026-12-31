@@ -1,10 +1,10 @@
 name: Website
 
 # Build the models, export the data and publish the site. This runs after every
-# hourly fetch and gap fill, so the site always shows the newest readings.
+# CPCB and OpenAQ fetch, so the site always shows the newest readings.
 on:
   workflow_run:
-    workflows: [Hourly fetch, Daily gap fill]
+    workflows: [CPCB fetch, OpenAQ fill]
     types: [completed]
   push:
     branches: [main]

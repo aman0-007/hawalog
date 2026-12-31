@@ -1,4 +1,4 @@
-"""Tests for the hourly fetch. All records here are fake. No network is used."""
+"""Tests for the CPCB fetch. All records here are fake. No network is used."""
 
 import json
 from datetime import datetime, timezone

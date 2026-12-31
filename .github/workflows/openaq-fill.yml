@@ -1,25 +1,21 @@
-name: Daily gap fill
+name: OpenAQ fill
 
 on:
   schedule:
-    - cron: "40 3 * * *" # 9:10 am in India
+    - cron: "52 2,14 * * *" # 8:22 am and 8:22 pm in India
   workflow_dispatch:
-    inputs:
-      day:
-        description: "Fill only this day (YYYY-MM-DD). Leave empty for the last few days."
-        required: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: daily-gap-fill
+  group: openaq-fill
   cancel-in-progress: false
 
 jobs:
   fill:
     runs-on: ubuntu-latest
-    timeout-minutes: 240 # a day with gaps takes about 80 minutes
+    timeout-minutes: 200 # about 80 minutes, to stay inside OpenAQ's limits
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,15 +34,14 @@ jobs:
 
       - run: pip install -r code/requirements.txt
 
-      - name: Fill the gaps
+      - name: Fetch the newest hours
         id: fill
         continue-on-error: true
         env:
           OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
           RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
           PYTHONPATH: code/src
-          DAY: ${{ inputs.day }}
-        run: python -m hawalog.fill_gaps --store store ${DAY:+--day "$DAY"}
+        run: python -m hawalog.fetch_openaq --store store
 
       - name: Push to the data branch
         working-directory: store
@@ -58,9 +53,9 @@ jobs:
             echo "Nothing new to save."
             exit 0
           fi
-          git commit -m "Gap fill on $(date -u +'%Y-%m-%d')"
+          git commit -m "OpenAQ data for $(date -u +'%Y-%m-%d %H:00') UTC"
           git pull --rebase && git push
 
-      - name: Mark the run as failed if the fill failed
+      - name: Mark the run as failed if the fetch failed
         if: steps.fill.outcome == 'failure'
         run: exit 1
