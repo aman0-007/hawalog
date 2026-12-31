@@ -36,6 +36,16 @@ models:
           - accepted_values:
               arguments: {values: [Good, Satisfactory, Moderate, Poor, Very poor, Severe]}
 
+  - name: mart_city_pollutants
+    description: Score per city, pollutant and hour, the average of its stations.
+    data_tests:
+      - unique_together: {arguments: {columns: [state, city, pollutant, reading_at_utc]}}
+
+  - name: mart_city_daily
+    description: AQI per city and Indian day, the average of its hours.
+    data_tests:
+      - unique_together: {arguments: {columns: [state, city, day_ist]}}
+
   - name: fct_station_hours
     description: Whether each station's hour was received, missing or stuck.
     data_tests:
