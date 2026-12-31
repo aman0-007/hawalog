@@ -7,7 +7,7 @@ import { fullDay, moment } from "@/lib/time";
 import Chart from "./Chart";
 import CitySearch from "./CitySearch";
 import Icon from "./Icon";
-import { Aqi, Card, CityRows, Failed, Loading, Scale, StaleNotice } from "./Parts";
+import { Aqi, Card, Failed, Loading, StaleNotice, Weasels } from "./Parts";
 
 const MIN = 2, MAX = 4;
 const USUAL = ["delhi", "mumbai", "bengaluru"];
@@ -77,10 +77,15 @@ export default function CompareView() {
       </div>
       {failed ? <Failed retry={() => { home.retry(); detail.retry(); }} /> : (
         <div className="compare">
-          <Card title="AQI now" note="Highest first">
-            {!cities ? <Loading rows={3} /> : <CityRows cities={[...cities].sort((a, b) => (b.aqi ?? -1) - (a.aqi ?? -1))} />}
-          </Card>
-          <Card title="Pollutants" note="AQI score">
+          <section className="full" aria-label="AQI now, cleanest air first">
+            {!cities ? <Loading rows={3} /> : (
+              <>
+                <Weasels cities={cities.filter((city) => city.aqi != null).sort((a, b) => a.aqi - b.aqi)} />
+                {cities.filter((city) => city.aqi == null).map((city) => <p key={city.slug}>{city.city} has no AQI right now.</p>)}
+              </>
+            )}
+          </section>
+          <Card title="Pollutants" note="AQI score" className="full">
             {!cities ? <Loading rows={7} /> : (
               <div className="table" tabIndex={0} role="region" aria-label="Pollutant scores by city">
                 <table>
@@ -97,7 +102,7 @@ export default function CompareView() {
               </div>
             )}
           </Card>
-          <Card title="Last 30 days" note="Average AQI of each day" className="full">
+          <Card title="Last 30 days" note="Average AQI of each day" className="night full">
             {!cities ? <Loading rows={1} height={220} /> : (
               <>
                 <div className="trends">
@@ -112,9 +117,8 @@ export default function CompareView() {
                   })}
                 </div>
                 <p className="note">
-                  Every chart uses the same 0 to 500 scale. Empty boxes are days without data. Records began on {fullDay(cities[0].first)}.
+                  Every chart uses the same 0 to 500 scale. A dash means a day without data. Records began on {fullDay(cities[0].first)}.
                 </p>
-                <Scale />
               </>
             )}
           </Card>

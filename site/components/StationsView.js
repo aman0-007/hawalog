@@ -91,7 +91,7 @@ export default function StationsView() {
                             {item.far && <small>Far from nearby stations today</small>}
                           </span>
                           <span className="score"><b>{item.score ?? "–"}</b><small>{item.label}</small></span>
-                          <span className="bar"><i style={{ width: `${item.score ?? 0}%` }} /></span>
+                          {item.score != null && <span className="bar"><i style={{ width: `${item.score}%` }} /></span>}
                         </button>
                       </li>
                     ))}

@@ -1,13 +1,15 @@
-# HawaLog
+# Wheezel
 
 Air quality in India, day by day, and which stations you can trust.
 
 **Live site: https://aman0-007.github.io/hawalog/**
 
-![HawaLog home page with a map of India and the worst and best cities](docs/home.png)
+The longer the weasel, the worse the air. (The project began as HawaLog, so the repo and the Python package keep that name.)
+
+![Wheezel home page: white weasels as bars, longer for cities with worse air](docs/home.png)
 
 The government's air quality feed shows only the latest reading. Once an hour passes, that reading is
-gone. HawaLog saves the feed every 3 hours and fills the hours in between from a second source, so it can
+gone. Wheezel saves the feed every 3 hours and fills the hours in between from a second source, so it can
 show trends and spot stations that stop reporting, freeze or misbehave. It covers about 565 stations in 290 cities, runs by itself and costs nothing.
 
 ## How it works
@@ -140,4 +142,4 @@ To run your own copy on GitHub:
 
 - Data: Central Pollution Control Board (CPCB), Government of India, through data.gov.in. Gaps from [OpenAQ](https://openaq.org).
 - Map: state boundaries from [DataMeet](https://github.com/datameet/maps), CC BY 4.0, simplified.
-- Icons: [Lucide](https://lucide.dev), ISC licence. Font: Poppins, SIL Open Font License.
+- Icons: [Lucide](https://lucide.dev), ISC licence. Font: Fredoka, SIL Open Font License.

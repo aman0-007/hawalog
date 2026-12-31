@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CATEGORIES, category } from "@/lib/aqi";
 import { STALE_AFTER_HOURS, age, moment } from "@/lib/time";
 import Icon from "./Icon";
+import { WeaselBar } from "./Weasel";
 
 export function Card({ title, note, className = "", children }) {
   return (
@@ -19,7 +20,7 @@ export function Aqi({ value, big = false }) {
   const { name, token } = category(value);
   return (
     <span className={big ? "aqi big" : "aqi"} style={{ "--level": `var(--aqi-${token})` }}>
-      <b>{value ?? "–"}</b> <span>{name}</span>
+      <b>{value ?? "–"}</b> <span><i />{name}</span>
     </span>
   );
 }
@@ -45,6 +46,34 @@ export function StaleNotice({ latest }) {
         <strong>These readings are {text} old</strong>
         <p>Last update: {moment(latest)}. Newer data has not arrived yet.</p>
       </div>
+    </div>
+  );
+}
+
+// Weasels as bars: the longer the weasel, the worse the air.
+export function Weasels({ cities }) {
+  const highest = Math.max(...cities.map((city) => city.aqi));
+  const max = [300, 400].find((top) => highest <= top) || 500;
+  return (
+    <div className="weasels">
+      <ul className="axis" aria-hidden="true">
+        {CATEGORIES.filter(({ to }) => to <= max).map(({ name, from, to }) => (
+          <li key={name} style={{ left: `${Math.max(from - 1, 0) / max * 100}%`, width: `${(to - Math.max(from - 1, 0)) / max * 100}%` }}>
+            <b>{name}</b><small>{from} to {to}</small>
+          </li>
+        ))}
+      </ul>
+      <ul>
+        {cities.map((city) => (
+          <li key={city.slug} style={{ "--f": city.aqi / max }}>
+            <Link href={`/city/${city.slug}/`}>
+              <b className="name">{city.city}</b>
+              <span className="track"><WeaselBar aqi={city.aqi} /></span>
+              <Aqi value={city.aqi} />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

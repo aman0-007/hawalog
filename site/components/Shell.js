@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Icon from "./Icon";
+import Logo from "./Logo";
 
 const PAGES = [
   { href: "/", name: "Home", icon: "home" },
@@ -29,7 +30,7 @@ export default function Shell({ children }) {
       <a className="skip" href="#content">Skip to content</a>
       <header className="top">
         <div className="wrap">
-          <Link href="/" className="brand">HawaLog</Link>
+          <Link href="/" className="brand" aria-label="Wheezel home"><Logo /></Link>
           <nav className="links" aria-label="Main">{PAGES.map((page) => link(page, page.name))}</nav>
           <button className="icon-button" onClick={switchTheme} aria-label="Switch between light and dark">
             <span className="when-light"><Icon name="moon" /></span>
@@ -41,7 +42,7 @@ export default function Shell({ children }) {
       <footer className="wrap">
         <p>
           Data: <a href="https://www.data.gov.in/resource/real-time-air-quality-index-various-locations">CPCB via data.gov.in</a>,
-          gaps from <a href="https://openaq.org">OpenAQ</a>.
+          the hours in between from <a href="https://openaq.org">OpenAQ</a>.
           AQI: <a href="https://smartnet.niua.org/sites/default/files/resources/Air%20Quality%20Index.pdf">CPCB method</a>.
           City AQI is the average of its stations.
         </p>

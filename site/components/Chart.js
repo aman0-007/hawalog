@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart, LineChart } from "echarts/charts";
+import { CustomChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
 import { init, use } from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
@@ -8,19 +8,19 @@ import { useEffect, useRef } from "react";
 import { category } from "@/lib/aqi";
 import { clock, day } from "@/lib/time";
 
-use([BarChart, LineChart, GridComponent, TooltipComponent, SVGRenderer]);
+use([CustomChart, GridComponent, TooltipComponent, SVGRenderer]);
 
 const label = (aqi) => (aqi == null ? "No reading" : `${aqi} ${category(aqi).name}`);
 
 function baseOptions(color, names, height) {
-  const text = { color: color("text-soft"), fontFamily: "inherit", fontSize: 12 };
+  const text = { color: color("text-soft"), fontFamily: "inherit", fontSize: 13 };
   return {
     animation: false,
-    textStyle: { fontFamily: "Poppins, sans-serif" },
-    grid: { left: 34, right: 6, top: 26, bottom: 24 },
+    textStyle: { fontFamily: "'Fredoka Variable', sans-serif" },
+    grid: { left: 34, right: 10, top: 34, bottom: 24 },
     tooltip: {
       trigger: "axis", backgroundColor: color("card"), borderColor: color("text-soft"),
-      textStyle: { color: color("text"), fontSize: 13 }, extraCssText: "box-shadow:none;border-radius:4px",
+      textStyle: { color: color("text"), fontSize: 13 }, extraCssText: "box-shadow:none;border-radius:12px",
       axisPointer: { type: "line", lineStyle: { color: color("text-soft"), type: "solid" } },
       formatter: ([point]) => `${names[point.dataIndex].long}<br><b>${label(names[point.dataIndex].aqi)}</b>`,
     },
@@ -39,54 +39,46 @@ function baseOptions(color, names, height) {
   };
 }
 
-function dayOptions(color, points, height) {
-  const names = points.map(([date, aqi]) => ({ aqi, short: day(date), long: day(date) }));
-  const last = points.length - 1;
-  return {
-    ...baseOptions(color, names, height),
-    series: [{
-      type: "bar", barCategoryGap: "20%", barMaxWidth: 24,
-      data: points.map(([, aqi], i) => aqi == null
-        // a small empty box marks a day without data
-        ? { value: 9, itemStyle: { color: "transparent", borderColor: color("aqi-no-data"), borderWidth: 1 } }
-        : {
-          value: aqi, itemStyle: { color: color(`aqi-${category(aqi).token}`), borderRadius: [3, 3, 0, 0] },
-          label: { show: i === last, position: "top", align: "right", offset: [8, 0], formatter: label(aqi),
-            color: color("text"), fontWeight: 600, fontSize: 12 },
-        }),
-    }],
-  };
+// One standing weasel per reading: a round-topped bar with two ears and two eyes.
+function weasel(x, top, bottom, width, fur, ink) {
+  const half = width / 2, circle = (cx, cy, r, fill) => ({ type: "circle", shape: { cx, cy, r }, style: { fill } });
+  const children = [{
+    type: "rect", shape: { x: x - half, y: top, width, height: Math.max(bottom - top, width), r: [half, half, 0, 0] }, style: { fill: fur },
+  }];
+  if (width >= 5) for (const side of [-1, 1]) children.push(circle(x + side * width * 0.3, top + width * 0.1, width * 0.2, fur));
+  if (width >= 8) for (const side of [-1, 1]) children.push(circle(x + side * width * 0.17, top + width * 0.6, width * 0.08, ink));
+  return { type: "group", children };
 }
 
-// Readings come about every 3 hours. Join them with a line when they are at most 4 hours
-// apart, and leave a real hole when more is missing.
-function joinShortGaps(values) {
-  const joined = [...values];
-  for (let i = 0; i < values.length; i++) {
-    if (values[i] == null) continue;
-    let next = i + 1;
-    while (next < values.length && values[next] == null) next += 1;
-    if (next === values.length || next - i > 4) continue;
-    for (let k = i + 1; k < next; k++) joined[k] = values[i] + (values[next] - values[i]) * (k - i) / (next - i);
-  }
-  return joined;
-}
-
-function hourOptions(color, points, height) {
-  const joined = joinShortGaps(points.map(([, aqi]) => aqi));
-  const names = points.map(([time, aqi]) => ({ aqi, short: clock(time), long: `${day(time)}, ${clock(time)}` }));
+function options(color, kind, points, height) {
+  const names = points.map(([time, aqi]) => (kind === "days"
+    ? { aqi, short: day(time), long: day(time) }
+    : { aqi, short: clock(time), long: `${day(time)}, ${clock(time)}` }));
   let last = points.length - 1;
   while (last > 0 && points[last][1] == null) last -= 1;
+  // With gaps between readings there is room for wider weasels, but they must not overlap.
+  const known = points.flatMap(([, aqi], i) => (aqi == null ? [] : [i]));
+  const gap = kind === "hours" ? Math.min(3, ...known.slice(1).map((i, n) => i - known[n])) : 1;
   return {
     ...baseOptions(color, names, height),
     series: [{
-      type: "line", symbol: "circle", lineStyle: { width: 2, color: color("action") }, connectNulls: false,
-      data: points.map(([, aqi], i) => ({
-        value: joined[i] ?? "-", symbolSize: aqi == null ? 0 : i === last ? 11 : 5,
-        itemStyle: { color: color(i === last ? `aqi-${category(aqi).token}` : "action"), opacity: 1 },
-        label: { show: i === last && aqi != null, position: "top", align: "right", offset: [6, 0],
-          formatter: label(aqi), color: color("text"), fontWeight: 600, fontSize: 12 },
-      })),
+      type: "custom", data: points.map(([, aqi], i) => [i, aqi ?? 0]), encode: { x: 0, y: 1 }, clip: false,
+      renderItem: (_, api) => {
+        const i = api.value(0), aqi = points[i][1];
+        const [x, top] = api.coord([i, aqi ?? 0]), bottom = api.coord([i, 0])[1], slot = api.size([1, 0])[0];
+        if (aqi == null) {
+          return kind === "days" ? { type: "rect", shape: { x: x - slot * 0.3, y: bottom - 5, width: slot * 0.6, height: 2 }, style: { fill: color("text-soft") } } : null;
+        }
+        const width = Math.min(slot * gap * 0.82, 24);
+        const group = weasel(x, top, bottom, width, color(i === last ? "pink" : "fur"), color("eye"));
+        if (i === last) {
+          group.children.push({ type: "text", style: {
+            text: label(aqi), x: x + (i > points.length / 2 ? width / 2 : -width / 2), y: top - 8, align: i > points.length / 2 ? "right" : "left",
+            verticalAlign: "bottom", fill: color("text"), font: "600 14px 'Fredoka Variable', sans-serif",
+          } });
+        }
+        return group;
+      },
     }],
   };
 }
@@ -97,9 +89,9 @@ export default function Chart({ kind, points, height = 240, title }) {
   useEffect(() => {
     const chart = init(box.current, null, { renderer: "svg" });
     const draw = () => {
-      const style = getComputedStyle(document.documentElement);
+      const style = getComputedStyle(box.current);
       const color = (name) => style.getPropertyValue(`--${name}`).trim();
-      chart.setOption((kind === "days" ? dayOptions : hourOptions)(color, points, height), true);
+      chart.setOption(options(color, kind, points, height), true);
     };
     draw();
     const resize = new ResizeObserver(() => chart.resize());

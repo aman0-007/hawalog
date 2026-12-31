@@ -1,12 +1,12 @@
 {
-  "name": "hawalog-site",
+  "name": "wheezel-site",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build"
   },
   "dependencies": {
-    "@fontsource/poppins": "6.0.0",
+    "@fontsource-variable/fredoka": "6.0.1",
     "echarts": "6.1.0",
     "next": "16.5.3",
     "react": "19.3.1",
