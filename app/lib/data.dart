@@ -6,9 +6,20 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 
-/// Shown at the bottom of every page. A test checks that it matches pubspec.yaml.
-const appVersion = '1.5.0';
+/// Shown at the bottom of every page. The Android app workflow fills it in, with a new number for every build.
+const appVersion = String.fromEnvironment('VERSION', defaultValue: 'dev');
 
+/// True when [other] is a later version, such as 1.10.0 after 1.9.3. Never true for a build made on your own computer.
+bool isNewer(String other, {String than = appVersion}) {
+  final a = other.split('.').map(int.tryParse).toList(), b = than.split('.').map(int.tryParse).toList();
+  if (a.length != 3 || b.length != 3 || a.contains(null) || b.contains(null)) return false;
+  for (var i = 0; i < 3; i++) {
+    if (a[i] != b[i]) return a[i]! > b[i]!;
+  }
+  return false;
+}
+
+const newestApp = 'https://github.com/aman0-007/wheezel/releases/latest/download/Wheezel.apk';
 const dataAddress = 'https://aman0-007.github.io/wheezel/data';
 
 typedef Json = Map<String, dynamic>;

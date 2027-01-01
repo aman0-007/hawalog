@@ -11,6 +11,10 @@ const PAGES = [
   { href: "/stations/", name: "Station health", short: "Stations", icon: "tower" },
 ];
 
+// Set by the Website workflow, which runs again after every new app release.
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION;
+const APK = "https://github.com/aman0-007/wheezel/releases/latest/download/Wheezel.apk";
+
 function switchTheme() {
   const root = document.documentElement;
   root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
@@ -40,6 +44,12 @@ export default function Shell({ children }) {
       </header>
       <main id="content" className="wrap">{children}</main>
       <footer className="wrap">
+        {APP_VERSION && (
+          <div className="get-app">
+            <a className="button solid" href={APK}><Icon name="download" size={20} />Download the Android app</a>
+            <span>Version {APP_VERSION}, for Android 8 or newer. Includes a home-screen widget.</span>
+          </div>
+        )}
         <p>
           Data: <a href="https://www.data.gov.in/resource/real-time-air-quality-index-various-locations">CPCB via data.gov.in</a>,
           the hours in between from <a href="https://openaq.org">OpenAQ</a>.
@@ -48,7 +58,7 @@ export default function Shell({ children }) {
         </p>
         <p>
           Map: <a href="https://github.com/datameet/maps">DataMeet</a>, CC BY 4.0, simplified.
-          Code: <a href="https://github.com/aman0-007/wheezel">GitHub</a>.
+          Code: <a href="https://github.com/aman0-007/wheezel">GitHub</a>, MIT licence.
         </p>
       </footer>
       <nav className="tabs" aria-label="Main">

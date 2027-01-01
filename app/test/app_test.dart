@@ -1,13 +1,16 @@
 // All values here are made-up sample data, not real readings.
 import 'dart:convert';
-import 'dart:io';
 
+import 'package:flutter/foundation.dart' show Key;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Material, MaterialApp;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wheezel/aqi.dart';
 import 'package:wheezel/data.dart';
+import 'package:wheezel/look.dart';
 import 'package:wheezel/main.dart';
+import 'package:wheezel/parts.dart';
 import 'package:wheezel/phone.dart';
 import 'package:wheezel/search.dart';
 import 'package:wheezel/stations_page.dart';
@@ -63,8 +66,27 @@ void main() {
     expect(levelName(null), 'No data');
   });
 
-  test('the version on the page is the real one', () {
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: $appVersion+'));
+  test('a later version is found by number, not by letter', () {
+    expect(isNewer('1.10.0', than: '1.9.3'), isTrue);
+    expect(isNewer('1.5.7', than: '1.5.7'), isFalse);
+    expect(isNewer('1.5.7', than: '1.6.0'), isFalse);
+    expect(isNewer('1.5.7', than: 'dev'), isFalse);
+  });
+
+  testWidgets('an older app offers the newest one', (tester) async {
+    download = (file) async => '{"version":"1.5.9"}';
+    Future<void> open(String current) => tester.runAsync(() async {
+          await tester.pumpWidget(MaterialApp(
+            home: Look(palette: lightPalette, child: Material(child: UpdateNotice(key: Key(current), current: current))),
+          ));
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        });
+    await open('1.5.8');
+    await tester.pump();
+    expect(find.text('Version 1.5.9 is ready'), findsOneWidget);
+    await open('1.5.9');
+    await tester.pump();
+    expect(find.textContaining('is ready'), findsNothing);
   });
 
   test('times are shown in IST', () {

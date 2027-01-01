@@ -1,8 +1,15 @@
+<img src="docs/brand/social-preview.png" alt="Wheezel: the longer the weasel, the worse the air" width="100%">
+
 # Wheezel
+
+[![Website](https://github.com/aman0-007/wheezel/actions/workflows/website.yml/badge.svg)](https://github.com/aman0-007/wheezel/actions/workflows/website.yml)
+[![Tests](https://github.com/aman0-007/wheezel/actions/workflows/tests.yml/badge.svg)](https://github.com/aman0-007/wheezel/actions/workflows/tests.yml)
+[![Android app](https://img.shields.io/github/v/release/aman0-007/wheezel?label=android%20app)](https://github.com/aman0-007/wheezel/releases/latest)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-20174f)](LICENSE)
 
 Air quality in India, day by day, and which stations you can trust.
 
-**Live site: https://aman0-007.github.io/wheezel/**
+**Live site: https://aman0-007.github.io/wheezel/** · **[Download the Android app](https://github.com/aman0-007/wheezel/releases/latest/download/Wheezel.apk)**
 
 The longer the weasel, the worse the air. (The project began as HawaLog, so the Python package keeps that name.)
 
@@ -12,7 +19,7 @@ The government's air quality feed shows only the latest reading. Once an hour pa
 gone. Wheezel saves the feed every 3 hours and fills the hours in between from a second source, so it can
 show trends and spot stations that stop reporting, freeze or misbehave. It covers about 565 stations in 290 cities, runs by itself and costs nothing.
 
-There is also an Android app with the same screens, built with Flutter: see [`app/`](app/README.md).
+The Android app has the same screens and a home-screen widget. It is built with Flutter: see [`app/`](app/README.md).
 
 ## How it works
 
@@ -30,7 +37,8 @@ GitHub Actions runs every step. There is no server and no database to look after
 | --- | --- | --- |
 | CPCB fetch | Every 3 hours | Saves the feed as one new Parquet file, with up to 3 tries |
 | OpenAQ fill | 8:22 am and 8:22 pm IST | Saves OpenAQ values for the hours in between |
-| Website | After each of the two above | Builds and tests the models, then publishes the site |
+| Website | After a fetch, a new app release, or a change to the site or models | Builds and tests the models, then publishes the site |
+| Android app | On every change to the app | Tests and builds the APK, then publishes it as a new release |
 | Tests | On every push | Runs the Python tests |
 
 If a dbt test fails, nothing is published and the last good site stays online. When the newest reading
@@ -139,6 +147,11 @@ To run your own copy on GitHub:
 2. Create an empty `data` branch.
 3. In **Settings > Pages**, set the source to **GitHub Actions**.
 4. Run "CPCB fetch" from the Actions tab.
+
+## Licence and brand
+
+The code is under the [MIT licence](LICENSE). The data, map, icons and font keep their own licences, listed below.
+Logo, colours, font and the social preview are in the [brand kit](docs/brand/README.md).
 
 ## Credits
 

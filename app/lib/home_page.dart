@@ -34,7 +34,10 @@ class HomePage extends StatelessWidget {
             saved: source.saved,
             top: const Hero(),
             children: [
-              Text('Longer means a higher air quality index (AQI), averaged over 24 hours. $when'),
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const UpdateNotice(),
+                Text('Longer means a higher air quality index (AQI), averaged over 24 hours. $when'),
+              ]),
               CitySearch(cities: cities, onPick: (city) => Shell.of(context).openCity(city.slug, city.name, city.state)),
               if (cities.isNotEmpty) _MyLocation(cities: cities),
               if (source.failed)

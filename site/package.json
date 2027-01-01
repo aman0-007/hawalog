@@ -1,6 +1,7 @@
 {
   "name": "wheezel-site",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "next dev",
     "build": "next build"

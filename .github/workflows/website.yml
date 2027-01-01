@@ -1,10 +1,11 @@
 name: Website
 
 # Build the models, export the data and publish the site. This runs after every
-# CPCB and OpenAQ fetch, so the site always shows the newest readings.
+# CPCB and OpenAQ fetch and every new app release, so the site always shows the newest
+# readings and offers the newest app.
 on:
   workflow_run:
-    workflows: [CPCB fetch, OpenAQ fill]
+    workflows: [CPCB fetch, OpenAQ fill, Android app]
     types: [completed]
   push:
     branches: [main]
@@ -63,6 +64,14 @@ jobs:
         run: |
           python scripts/export_site.py dbt/hawalog.duckdb site/public/data
           python scripts/summary.py dbt/hawalog.duckdb >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Find the newest Android app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name | ltrimstr("v")') || exit 0 # no release yet
+          echo "{\"version\":\"$version\"}" > site/public/data/app.json # the app reads this to offer an update
+          echo "NEXT_PUBLIC_APP_VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Build the website
         working-directory: site

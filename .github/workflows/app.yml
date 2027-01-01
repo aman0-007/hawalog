@@ -1,18 +1,26 @@
 name: Android app
 
-# Test the Flutter app and build the APK. No server and no API key are needed.
+# Every change to the app is tested, built and published as a new release. The Website
+# workflow then runs, so the download button and the app's update notice know about it.
 on:
   push:
     branches: [main]
-    paths: ["app/**", ".github/workflows/app.yml"]
+    paths: ["app/**", "!app/**.md", "!app/tool/**", ".github/workflows/app.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency: # one at a time, so the newest build is also the latest release
+  group: android-app
+  cancel-in-progress: false
+
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.name }}
     timeout-minutes: 30
     defaults:
       run:
@@ -34,10 +42,49 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
+      # A new number for every build: 1.5 comes from pubspec.yaml, the last part counts the runs.
+      - name: Pick the version
+        id: version
+        run: |
+          echo "name=$(sed -n 's/^version: \([0-9]*\.[0-9]*\).*/\1/p' pubspec.yaml).$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+
       - name: Build one APK for all current phones
-        run: flutter build apk --release --target-platform android-arm,android-arm64
+        env:
+          VERSION: ${{ steps.version.outputs.name }}
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEY" ]; then
+            export ANDROID_KEY_FILE="$RUNNER_TEMP/wheezel.p12"
+            echo "$ANDROID_KEY" | base64 --decode > "$ANDROID_KEY_FILE"
+          else
+            echo "::notice::No ANDROID_KEY secret, so this APK is signed with a debug key."
+          fi
+          flutter build apk --release --target-platform android-arm,android-arm64 \
+            --build-name "$VERSION" --build-number "$GITHUB_RUN_NUMBER" --dart-define "VERSION=$VERSION"
+          mv build/app/outputs/flutter-apk/app-release.apk Wheezel.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: wheezel-apk
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          path: app/Wheezel.apk
+
+  # The website's download button always points to the newest release.
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wheezel-apk
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.build.outputs.version }}
+        run: |
+          gh release create "$TAG" Wheezel.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Wheezel ${TAG#v}" --generate-notes \
+            --notes "For Android 8 or newer. Download **Wheezel.apk** and open it on your phone. If Android refuses the update, uninstall the old Wheezel first."

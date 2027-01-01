@@ -24,8 +24,7 @@ even when the app is closed.
 The weasel is 3D. It runs one round of the whole widget, behind the number, when you come back to the home screen, and when you tap the widget. A tap also
 looks for a new reading, and never opens the app. Android tells a widget nothing about swipes between home-screen
 pages, so it cannot react to those. The pictures are made in advance with Three.js (`tool/weasel3d`): 20 lengths
-in two shapes,
-with 33 pictures each. The widget is written in Kotlin
+in two shapes, with 33 pictures each. The widget is written in Kotlin
 (`android/app/src/main/kotlin`), because Android widgets run outside the Flutter app:
 
 | File | What it does |
@@ -48,4 +47,9 @@ flutter test
 flutter build apk --release --target-platform android-arm,android-arm64
 ```
 
-The APK is signed with a debug key. That is fine for installing it by hand. The Play Store needs your own key.
+Every change to the app on `main` becomes a new [release](https://github.com/aman0-007/wheezel/releases/latest). The website's
+download button then offers it, and installed apps show a notice on their home page.
+
+The workflow signs the APK with the key in the Actions secrets `ANDROID_KEY` (a base64 PKCS12 file, alias `wheezel`) and
+`ANDROID_KEY_PASSWORD`. Without them it uses a debug key that changes with every build, so the old app must be
+uninstalled before an update.

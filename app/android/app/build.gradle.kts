@@ -22,10 +22,21 @@ android {
         versionName = flutter.versionName
     }
 
+    // The permanent key comes from GitHub Secrets. Without it, the build uses a debug key, and Android then
+    // refuses to install a new version over an old one.
+    val ownKey = System.getenv("ANDROID_KEY_FILE")
+    signingConfigs {
+        if (ownKey != null) create("own") {
+            storeFile = file(ownKey)
+            storePassword = System.getenv("ANDROID_KEY_PASSWORD")
+            keyAlias = "wheezel"
+            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
-            // Signed with a debug key: fine for installing by hand, not for the Play Store.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (ownKey != null) "own" else "debug")
         }
     }
 }

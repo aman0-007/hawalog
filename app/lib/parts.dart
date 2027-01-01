@@ -296,6 +296,36 @@ class StaleNotice extends StatelessWidget {
   }
 }
 
+/// The website always knows the newest app. The APK does not come from a store, so the app itself must say so.
+class UpdateNotice extends StatelessWidget {
+  const UpdateNotice({super.key, this.current = appVersion});
+  final String current;
+
+  @override
+  Widget build(BuildContext context) => DataBuilder(
+        files: const ['app.json'],
+        builder: (context, source) {
+          final newest = source.files?.first['version'] as String?;
+          if (newest == null || !isNewer(newest, than: current)) return const SizedBox.shrink();
+          final look = Look.of(context);
+          return Container(
+            padding: const EdgeInsets.all(16),
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(color: look.card, borderRadius: BorderRadius.circular(20)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Version $newest is ready', style: textStyle(look.text, weight: bold)),
+              Text('You have $current.', style: textStyle(look.soft)),
+              const SizedBox(height: 12),
+              PillButton('Download',
+                  solid: true,
+                  icon: Icons.download,
+                  onTap: () => launchUrl(Uri.parse(newestApp), mode: LaunchMode.externalApplication)),
+            ]),
+          );
+        },
+      );
+}
+
 class Loading extends StatelessWidget {
   const Loading({super.key, this.rows = 5, this.height = 44});
   final int rows;
