@@ -22,8 +22,8 @@ android {
         versionName = flutter.versionName
     }
 
-    // The permanent key comes from GitHub Secrets. Without it, the build uses a debug key, and Android then
-    // refuses to install a new version over an old one.
+    // The permanent key comes from GitHub Secrets. A build on your own computer has
+    // no such key and uses a debug key.
     val ownKey = System.getenv("ANDROID_KEY_FILE")
     signingConfigs {
         if (ownKey != null) create("own") {

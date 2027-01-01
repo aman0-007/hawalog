@@ -54,15 +54,25 @@ jobs:
           ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$ANDROID_KEY" ]; then
-            export ANDROID_KEY_FILE="$RUNNER_TEMP/wheezel.p12"
-            echo "$ANDROID_KEY" | base64 --decode > "$ANDROID_KEY_FILE"
-          else
-            echo "::notice::No ANDROID_KEY secret, so this APK is signed with a debug key."
+          if [ -z "$ANDROID_KEY" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Add the secrets ANDROID_KEY and ANDROID_KEY_PASSWORD. Without them, phones refuse the update."
+            exit 1
           fi
+          export ANDROID_KEY_FILE="$RUNNER_TEMP/wheezel.p12"
+          echo "$ANDROID_KEY" | base64 --decode > "$ANDROID_KEY_FILE"
           flutter build apk --release --target-platform android-arm,android-arm64 \
             --build-name "$VERSION" --build-number "$GITHUB_RUN_NUMBER" --dart-define "VERSION=$VERSION"
           mv build/app/outputs/flutter-apk/app-release.apk Wheezel.apk
+
+      # Android installs an update only if it has the same signature as the old app. This is the public
+      # fingerprint of the key, not a secret. Never change it, or everyone must uninstall again.
+      - name: Check the signature
+        env:
+          FINGERPRINT: 70084c727057937b231a3fe3728d201eae2448615adc680abd6fbba2ae35f9b7
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs Wheezel.apk | tee signature.txt
+          grep -q "$FINGERPRINT" signature.txt || { echo "::error::This APK is signed with another key."; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -87,4 +97,4 @@ jobs:
         run: |
           gh release create "$TAG" Wheezel.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "Wheezel ${TAG#v}" --generate-notes \
-            --notes "For Android 8 or newer. Download **Wheezel.apk** and open it on your phone. If Android refuses the update, uninstall the old Wheezel first."
+            --notes "For Android 8 or newer. Download **Wheezel.apk** and open it on your phone. It installs over the old app. Only version 1.5.7 or older must be uninstalled first, once."

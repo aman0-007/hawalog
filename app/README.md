@@ -51,5 +51,5 @@ Every change to the app on `main` becomes a new [release](https://github.com/ama
 download button then offers it, and installed apps show a notice on their home page.
 
 The workflow signs the APK with the key in the Actions secrets `ANDROID_KEY` (a base64 PKCS12 file, alias `wheezel`) and
-`ANDROID_KEY_PASSWORD`. Without them it uses a debug key that changes with every build, so the old app must be
-uninstalled before an update.
+`ANDROID_KEY_PASSWORD`, and checks the signature before it publishes. Every release has the same signature, so an update
+installs over the old app. A build on your own computer uses a debug key instead.
