@@ -119,6 +119,30 @@ void main() {
     });
   }
 
+  testWidgets('the widget city offers three backgrounds', (tester) async {
+    final asked = <Object?>[];
+    const phone = MethodChannel('wheezel/phone');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(phone, (call) async {
+      if (call.method == 'setWidgetStyle') asked.add(call.arguments);
+      return switch (call.method) {
+        'savedCity' => {'slug': 'delhi', 'name': 'Delhi', 'state': 'Sample state', 'follow': false},
+        'widgetStyle' => 'CLEAR',
+        _ => null,
+      };
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(phone, null));
+    tester.view.physicalSize = const Size(320, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const WheezelApp());
+    await settle(tester);
+    await tester.tap(find.text('Delhi').first);
+    await settle(tester);
+    await tester.tap(find.text('Tinted'));
+    await settle(tester);
+    expect(asked, ['TINTED']);
+  });
+
   testWidgets('without a connection or a saved copy, it says so', (tester) async {
     download = (_) async => throw Exception('offline');
     await tester.runAsync(clearSavedCopies);

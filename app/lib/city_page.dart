@@ -178,6 +178,7 @@ class _WidgetButton extends StatefulWidget {
 
 class _WidgetButtonState extends State<_WidgetButton> {
   bool _mine = false, _follow = false;
+  WidgetStyle _style = WidgetStyle.clear;
   String? _message;
 
   @override
@@ -188,8 +189,10 @@ class _WidgetButtonState extends State<_WidgetButton> {
 
   Future<void> _check() async {
     final mine = await savedCity();
+    final style = await widgetStyle();
     if (!mounted) return;
     setState(() {
+      _style = style;
       _mine = mine?.place.slug == widget.place.slug;
       _follow = mine?.follow ?? false;
     });
@@ -207,11 +210,29 @@ class _WidgetButtonState extends State<_WidgetButton> {
         });
   }
 
+  Future<void> _paint(WidgetStyle style) async {
+    setState(() => _style = style);
+    await setWidgetStyle(style);
+  }
+
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
         PillButton(_mine ? 'Your widget city' : 'Show in widget',
             icon: _mine ? Icons.check : Icons.widgets_outlined, onTap: _use),
         if (_mine && _follow) const Text('Chosen by your location. It is checked each time you open the app.'),
         if (_message != null) Text(_message!),
+        if (_mine) const Text('Widget background'),
+        if (_mine)
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final (style, name) in const [
+              (WidgetStyle.clear, 'Clear'),
+              (WidgetStyle.tinted, 'Tinted'),
+              (WidgetStyle.solid, 'Solid'),
+            ])
+              Semantics(
+                selected: style == _style,
+                child: PillButton(name, solid: style == _style, onTap: () => _paint(style)),
+              ),
+          ]),
       ]);
 }

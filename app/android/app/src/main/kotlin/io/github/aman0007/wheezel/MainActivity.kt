@@ -40,6 +40,12 @@ class MainActivity : FlutterActivity() {
                     AqiWidget.refresh(this)
                     result.success(null)
                 }
+                "widgetStyle" -> result.success(WidgetStyle.load(this).name)
+                "setWidgetStyle" -> {
+                    WidgetStyle.save(this, call.arguments<String>()!!)
+                    AqiWidget.refresh(this)
+                    result.success(null)
+                }
                 "refreshWidget" -> { AqiWidget.refresh(this); result.success(null) }
                 "addWidget" -> result.success(addWidget())
                 "openedCity" -> { result.success(opened); opened = null }

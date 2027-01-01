@@ -1,12 +1,15 @@
 package io.github.aman0007.wheezel
 
 import android.app.PendingIntent
+import android.app.WallpaperColors
+import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Color
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
@@ -36,6 +39,18 @@ data class WidgetCity(val slug: String, val name: String, val state: String, val
                 if (changed) remove("reading") // never show one city's number under another's name
             }.commit()
         }
+    }
+}
+
+/** What is behind the widget: only the wallpaper, a see-through tint of it, or a plain colour. */
+enum class WidgetStyle {
+    CLEAR, TINTED, SOLID;
+
+    companion object {
+        fun load(context: Context) =
+            entries.firstOrNull { it.name == WidgetCity.store(context).getString("style", null) } ?: CLEAR
+
+        fun save(context: Context, name: String) = WidgetCity.store(context).edit().putString("style", name).commit()
     }
 }
 
@@ -81,14 +96,25 @@ class AqiWidget : AppWidgetProvider() {
             options.getInt(if (portrait) upright else sideways).takeIf { it > 0 } ?: usual
         val width = side(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 160)
         val height = side(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160)
-        fun picture(dark: Boolean) = WidgetPicture(context, dark).draw(width, height, city?.name, reading)
+        val style = WidgetStyle.load(context)
+        fun picture(dark: Boolean) = WidgetPicture(context, dark, style).draw(width, height, city?.name, reading)
 
         val views = RemoteViews(context.packageName, R.layout.aqi_widget)
-        // Light or dark follows the choice in the app, or the phone when there is none.
+        // A solid widget is light or dark like the app, or like the phone when nothing is chosen there.
         val saved = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         val chosen = if (saved.contains("flutter.dark")) saved.getBoolean("flutter.dark", false) else null
         val phoneDark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        if (chosen == null && Build.VERSION.SDK_INT >= 31) {
+        if (style != WidgetStyle.SOLID) {
+            // With the wallpaper showing through, the wallpaper decides.
+            val dark = darkWallpaper(context) ?: phoneDark
+            views.setImageViewBitmap(R.id.picture, picture(dark))
+            val back = when {
+                style == WidgetStyle.CLEAR -> android.R.color.transparent
+                dark -> R.drawable.widget_tint_dark
+                else -> R.drawable.widget_tint_light
+            }
+            views.setInt(R.id.widget, "setBackgroundResource", back)
+        } else if (chosen == null && Build.VERSION.SDK_INT >= 31) {
             views.setIcon(R.id.picture, "setImageIcon", Icon.createWithBitmap(picture(false)), Icon.createWithBitmap(picture(true)))
             views.setInt(R.id.widget, "setBackgroundResource", R.drawable.widget_auto)
         } else {
@@ -105,6 +131,16 @@ class AqiWidget : AppWidgetProvider() {
             PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
         )
         manager.updateAppWidget(id, views)
+    }
+
+    /** Null when Android does not say. */
+    private fun darkWallpaper(context: Context): Boolean? {
+        if (Build.VERSION.SDK_INT < 27) return null
+        val colors = runCatching {
+            WallpaperManager.getInstance(context).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+        }.getOrNull() ?: return null
+        if (Build.VERSION.SDK_INT >= 31) return colors.colorHints and WallpaperColors.HINT_SUPPORTS_DARK_TEXT == 0
+        return Color.luminance(colors.primaryColor.toArgb()) < .4f
     }
 
     companion object {

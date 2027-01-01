@@ -18,7 +18,7 @@ key. It reads the JSON files that the website publishes, and keeps the last copy
 ## The home-screen widget
 
 It shows one city: its AQI, level, reading time and weasel. Tap **Use my location** or **Show in widget** in the
-app to choose the city. Android refreshes it about once an hour. It is written in Kotlin
+app to choose the city. The background can be **Clear** (only the wallpaper), **Tinted** or **Solid**. Android refreshes it about once an hour. It is written in Kotlin
 (`android/app/src/main/kotlin`), because Android widgets run outside the Flutter app:
 
 | File | What it does |

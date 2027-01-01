@@ -38,15 +38,28 @@ class Reading(val aqi: Int?, private val time: Date) {
 }
 
 /** Draws the widget as one picture, because widgets cannot use the app's own font or shapes. */
-class WidgetPicture(context: Context, private val dark: Boolean) {
+class WidgetPicture(context: Context, private val dark: Boolean, private val style: WidgetStyle) {
     private val density = context.resources.displayMetrics.density
     private val bold = Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/Fredoka-600.ttf")
     private val medium = Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/Fredoka-500.ttf")
     private val text = if (dark) 0xFFF3F1FF.toInt() else INK
-    private val soft = if (dark) 0xFFBDB5EA.toInt() else 0xFF4A4180.toInt()
+    private val clear = style == WidgetStyle.CLEAR
+    // A wallpaper can be light in one corner and dark in another, so clear text gets an edge in the opposite colour.
+    private val edge = if (dark) INK else FUR
+    private val soft = if (clear) text else if (dark) 0xFFBDB5EA.toInt() else 0xFF4A4180.toInt()
 
     private fun ink(size: Float, face: Typeface, color: Int) =
         TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size; typeface = face; this.color = color }
+
+    private fun Canvas.say(words: String, x: Float, y: Float, paint: TextPaint) {
+        if (clear) drawText(words, x, y, TextPaint(paint).apply {
+            color = edge
+            style = Paint.Style.STROKE
+            strokeWidth = 2.5f + textSize * .04f
+            strokeJoin = Paint.Join.ROUND
+        })
+        drawText(words, x, y, paint)
+    }
 
     fun draw(widthDp: Int, heightDp: Int, city: String?, reading: Reading?): Bitmap {
         val w = widthDp.coerceIn(90, 500).toFloat()
@@ -55,17 +68,17 @@ class WidgetPicture(context: Context, private val dark: Boolean) {
         val bitmap = Bitmap.createBitmap((w * sharp).toInt(), (h * sharp).toInt(), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.scale(sharp, sharp) // from here on, 1 is 1 dp
-        val pad = 14f
+        val pad = if (clear) 7f else 14f
         val room = w - 2 * pad
 
         // City and time
-        val small = ink(12f, medium, soft)
+        val small = if (clear) ink(13f, bold, text) else ink(12f, medium, soft)
         val age = reading?.age().orEmpty()
         val name = ink(16f, bold, text)
         val nameRoom = room - if (age.isEmpty()) 0f else small.measureText(age) + 8
         val shownName = TextUtils.ellipsize(city ?: "Wheezel", name, nameRoom, TextUtils.TruncateAt.END).toString()
-        canvas.drawText(shownName, pad, pad + 13, name)
-        canvas.drawText(age, w - pad - small.measureText(age), pad + 13, small)
+        canvas.say(shownName, pad, pad + 13, name)
+        canvas.say(age, w - pad - small.measureText(age), pad + 13, small)
 
         // The weasel stands at the bottom
         val tall = minOf(h * .24f, room * .24f, 44f) // small enough for its length to show the AQI
@@ -81,10 +94,10 @@ class WidgetPicture(context: Context, private val dark: Boolean) {
         if (city == null || reading == null) {
             val line = ink(14f, medium, text)
             val message = if (city == null) listOf("Tap to choose", "your city") else listOf("Waiting for", "a reading")
-            message.forEachIndexed { i, part -> canvas.drawText(part, pad, top + 18 + i * 18, line) }
+            message.forEachIndexed { i, part -> canvas.say(part, pad, top + 18 + i * 18, line) }
             return bitmap
         }
-        val levelText = ink(15f, medium, text)
+        val levelText = ink(15f, if (clear) bold else medium, text)
         val levelName = level?.let { NAMES[it] } ?: "No data"
         val levelWidth = 17 + levelText.measureText(levelName)
         val number = ink(1f, bold, text)
@@ -93,13 +106,14 @@ class WidgetPicture(context: Context, private val dark: Boolean) {
         val beside = number.measureText(value) + 14 + levelWidth <= room
         if (!beside) number.textSize = minOf((space - 28) * 1.25f, room * .5f, 84f)
         val base = if (beside) top + (space + number.textSize * .7f) / 2 - 1 else top + (space - 21 + number.textSize * .7f) / 2
-        canvas.drawText(value, pad - 1, base, number)
+        canvas.say(value, pad - 1, base, number)
         val x = if (beside) pad + number.measureText(value) + 14 else pad
         val y = if (beside) base else base + 19
         val color = level?.let { (if (dark) DARK_LEVELS else LEVELS)[it] } ?: 0xFF8A86A8.toInt()
+        if (clear) canvas.drawCircle(x + 6, y - 5, 8f, fill(edge))
         canvas.drawCircle(x + 6, y - 5, 6.5f, fill(text))
         canvas.drawCircle(x + 6, y - 5, 5f, fill(color))
-        canvas.drawText(levelName, x + 17, y, levelText)
+        canvas.say(levelName, x + 17, y, levelText)
         return bitmap
     }
 
@@ -111,42 +125,50 @@ class WidgetPicture(context: Context, private val dark: Boolean) {
         strokeJoin = Paint.Join.ROUND
     }
 
-    /** The same bar weasel as in the app: 60 units tall, and its nose marks the AQI. */
+    /**
+     * The same bar weasel as in the app, 60 units tall. It is shortest at AQI 0 and fills the width at 500.
+     * Unlike the app's bars, this scale never changes, so the weasel always grows when the air gets worse.
+     */
     private fun weasel(canvas: Canvas, width: Float, tall: Float, aqi: Int?) {
         val scale = tall / 60
         canvas.scale(scale, scale)
         canvas.translate(41f, 0f)
-        val end = when { (aqi ?: 0) <= 300 -> 300; aqi!! <= 400 -> 400; else -> 500 }
-        val nose = max((width / scale - 62) * (aqi ?: 0) / end, 69f)
+        val longest = max(width / scale - 62, SHORTEST)
+        val nose = SHORTEST + (longest - SHORTEST) * min(aqi ?: 0, 500) / 500
         val level = levelOf(aqi) ?: 0
-        val tail = Path().apply { moveTo(8f, 34f); cubicTo(-12f, 36f, -18f, 22f, -34f, 22f) }
-        canvas.drawPath(tail, line(FUR, 13f))
-        canvas.drawLine(-28f, 22.2f, -34f, 22f, line(if (dark) PINK else INK, 13f))
-        for (x in listOf(7.8f, 24f, nose - 61.2f, nose - 45)) canvas.drawRoundRect(x, 40f, x + 10, 57f, 5f, 5f, fill(FUR))
-        canvas.drawRoundRect(0f, 16f, nose - 21.6f, 47f, 15.5f, 15.5f, fill(FUR))
+        // White fur needs a dark line around it when there is no plain background.
+        if (style != WidgetStyle.SOLID) shape(canvas, nose, INK, 7f)
+        shape(canvas, nose, FUR, 0f)
+        canvas.drawLine(-28f, 22.2f, -34f, 22f, line(if (dark || clear) PINK else INK, 13f))
         canvas.translate(nose, 26f)
         face(canvas, level)
         if (level >= 3) {
-            val wheeze = line(text, 3f)
-            canvas.drawLine(8f, -6f, 17f, -11f, wheeze)
-            canvas.drawLine(10f, 2f, 17f, 2f, wheeze)
-            canvas.drawLine(8f, 10f, 17f, 15f, wheeze)
+            if (clear) wheeze(canvas, line(edge, 8f))
+            wheeze(canvas, line(text, 3f))
         }
     }
 
+    /** Tail, legs, body, ears and head in one colour, made thicker on every side by half of [grow]. */
+    private fun shape(canvas: Canvas, nose: Float, color: Int, grow: Float) {
+        val paint = line(color, grow).apply { if (grow == 0f) style = Paint.Style.FILL else style = Paint.Style.FILL_AND_STROKE }
+        canvas.drawPath(Path().apply { moveTo(8f, 34f); cubicTo(-12f, 36f, -18f, 22f, -34f, 22f) }, line(color, 13f + grow))
+        for (x in listOf(7.8f, 24f, nose - 61.2f, nose - 45)) canvas.drawRoundRect(x, 40f, x + 10, 57f, 5f, 5f, paint)
+        canvas.drawRoundRect(0f, 16f, nose - 21.6f, 47f, 15.5f, 15.5f, paint)
+        canvas.save()
+        canvas.translate(nose, 26f)
+        for (x in EARS) canvas.drawCircle(x, -20f, 7.5f, paint)
+        canvas.drawPath(HEAD, paint)
+        canvas.restore()
+    }
+
+    private fun wheeze(canvas: Canvas, paint: Paint) {
+        canvas.drawLine(8f, -6f, 17f, -11f, paint)
+        canvas.drawLine(10f, 2f, 17f, 2f, paint)
+        canvas.drawLine(8f, 10f, 17f, 15f, paint)
+    }
+
     private fun face(canvas: Canvas, level: Int) {
-        for (x in listOf(-39f, -24f)) {
-            canvas.drawCircle(x, -20f, 7.5f, fill(FUR))
-            canvas.drawCircle(x, -23f, 3.2f, fill(PINK))
-        }
-        canvas.drawPath(Path().apply {
-            moveTo(-30f, -20f)
-            cubicTo(-14f, -20f, 0f, -8f, 0f, 2f)
-            cubicTo(0f, 12f, -12f, 17f, -30f, 17f)
-            cubicTo(-44f, 17f, -50f, 8f, -50f, -2f)
-            cubicTo(-50f, -13f, -42f, -20f, -30f, -20f)
-            close()
-        }, fill(FUR))
+        for (x in EARS) canvas.drawCircle(x, -23f, 3.2f, fill(PINK))
         val eye = line(INK, 3.4f)
         when (level) {
             0, 1 -> canvas.drawCircle(-17f, -4f, 3.4f, fill(INK))
@@ -164,6 +186,16 @@ class WidgetPicture(context: Context, private val dark: Boolean) {
         private const val INK = 0xFF20174F.toInt()
         private const val FUR = 0xFFFFFFFF.toInt()
         private const val PINK = 0xFFFF86B8.toInt()
+        private const val SHORTEST = 69f // the head and tail need this much
+        private val EARS = listOf(-39f, -24f)
+        private val HEAD = Path().apply {
+            moveTo(-30f, -20f)
+            cubicTo(-14f, -20f, 0f, -8f, 0f, 2f)
+            cubicTo(0f, 12f, -12f, 17f, -30f, 17f)
+            cubicTo(-44f, 17f, -50f, 8f, -50f, -2f)
+            cubicTo(-50f, -13f, -42f, -20f, -30f, -20f)
+            close()
+        }
         private val NAMES = listOf("Good", "Satisfactory", "Moderate", "Poor", "Very poor", "Severe")
         private val LIMITS = listOf(50, 100, 200, 300, 400)
         private val LEVELS = listOf(0xFF1E9E5A, 0xFF8DBF3F, 0xFFF0C419, 0xFFF08A24, 0xFFD93A2B, 0xFF7E1F2F).map { it.toInt() }

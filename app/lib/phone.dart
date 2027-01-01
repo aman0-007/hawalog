@@ -38,6 +38,16 @@ Future<void> saveCity(Place place, {required bool follow}) => _ask('saveCity', {
       'slug': place.slug, 'name': place.name, 'state': place.state, 'follow': follow, 'address': dataAddress,
     });
 
+/// What is behind the widget. The names match WidgetStyle in Kotlin.
+enum WidgetStyle { clear, tinted, solid }
+
+Future<WidgetStyle> widgetStyle() async {
+  final name = await _ask<String>('widgetStyle');
+  return WidgetStyle.values.firstWhere((style) => style.name.toUpperCase() == name, orElse: () => WidgetStyle.clear);
+}
+
+Future<void> setWidgetStyle(WidgetStyle style) => _ask('setWidgetStyle', style.name.toUpperCase());
+
 Future<void> refreshWidget() => _ask('refreshWidget');
 
 /// "there", "asked" or "by hand".
