@@ -1,0 +1,10 @@
+{
+  "run_id": "53038297722-1",
+  "started_at": "2026-12-31T21:06:21+00:00",
+  "status": "empty",
+  "hours_from": "2026-12-28T21:06:21+00:00",
+  "sensors": 2467,
+  "sensors_failed": 7,
+  "rows_received": 98823,
+  "rows_new": 0
+}

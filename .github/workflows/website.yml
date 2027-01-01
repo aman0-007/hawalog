@@ -31,16 +31,10 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
     steps:
-      - name: Get the code (main branch)
+      - name: Get the code and the saved files
         uses: actions/checkout@v7
         with:
           ref: main
-
-      - name: Get the saved files (data branch)
-        uses: actions/checkout@v7
-        with:
-          ref: data
-          path: store
 
       - uses: actions/setup-python@v7
         with:

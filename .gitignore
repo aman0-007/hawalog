@@ -2,15 +2,13 @@ __pycache__/
 .pytest_cache/
 .venv/
 .env
-/data/
 dbt/target/
 dbt/logs/
 dbt/.user.yml
 *.duckdb
 *.duckdb.wal
-/store/
 logs/
 site/node_modules/
 site/.next/
 site/out/
-site/public/data/
+site/public

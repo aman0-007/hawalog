@@ -47,7 +47,7 @@ misbehave. It covers about 290 cities and 565 stations, runs by itself and costs
 
 ```mermaid
 flowchart LR
-    cpcb[CPCB feed] -->|every 3 hours| raw[(Parquet files<br>data branch)]
+    cpcb[CPCB feed] -->|every 3 hours| raw[(Parquet files<br>data folder)]
     openaq[OpenAQ API] -->|twice a day| raw
     raw --> dbt[dbt + DuckDB<br>models and tests]
     dbt -->|tests pass| json[JSON files] --> site[Next.js static site] --> pages[GitHub Pages]
@@ -89,7 +89,7 @@ HTTP 502, while the same request from curl works. Sending the project's own User
 
 | Choice | Reason |
 | --- | --- |
-| Parquet files on a `data` branch | Small, typed and free to keep. Raw files are never changed, so any model can be rebuilt. |
+| Parquet files in the `data` folder | Small, typed and free to keep. Raw files are never changed, so any model can be rebuilt. |
 | DuckDB | Reads the Parquet files directly. The data is far too small to need Spark or a warehouse. |
 | dbt | Every rule is a tested SQL model, in clear steps. |
 | GitHub Actions | Two small jobs do not need Airflow. |
@@ -174,7 +174,6 @@ Python 3.13 and Node 22.
 pip install -r requirements-dev.txt -r requirements-dbt.txt
 pytest
 
-git fetch origin data && git worktree add store data
 cd dbt && dbt build --profiles-dir . && cd ..
 
 python scripts/export_site.py dbt/hawalog.duckdb site/public/data
@@ -185,9 +184,8 @@ To run your own copy on GitHub:
 
 1. Save a free key from [data.gov.in](https://www.data.gov.in) as the Actions secret `DATA_GOV_API_KEY`, and one
    from [OpenAQ](https://explore.openaq.org/register) as `OPENAQ_API_KEY`.
-2. Create an empty `data` branch.
-3. In **Settings > Pages**, set the source to **GitHub Actions**.
-4. Run "CPCB fetch" from the Actions tab.
+2. In **Settings > Pages**, set the source to **GitHub Actions**.
+3. Run "CPCB fetch" from the Actions tab.
 
 ## Folders
 
@@ -199,7 +197,7 @@ To run your own copy on GitHub:
 | `site` | The website, in Next.js |
 | [`app`](app/README.md) | The Android app and widget, in Flutter and Kotlin |
 | [`docs/brand`](docs/brand/README.md) | Logo, colours and font |
-| `data` branch | Every saved reading |
+| `data` | Every saved reading. The only copy, so never delete it |
 
 The project began as HawaLog, so the Python package keeps that name.
 
