@@ -1,25 +1,47 @@
 <img src="docs/brand/social-preview.png" alt="Wheezel: the longer the weasel, the worse the air" width="100%">
 
+<div align="center">
+
 # Wheezel
 
+**Air quality in India, city by city, and which stations you can trust.**
+
 [![Website](https://github.com/aman0-007/wheezel/actions/workflows/website.yml/badge.svg)](https://github.com/aman0-007/wheezel/actions/workflows/website.yml)
+[![Android app](https://github.com/aman0-007/wheezel/actions/workflows/app.yml/badge.svg)](https://github.com/aman0-007/wheezel/actions/workflows/app.yml)
 [![Tests](https://github.com/aman0-007/wheezel/actions/workflows/tests.yml/badge.svg)](https://github.com/aman0-007/wheezel/actions/workflows/tests.yml)
-[![Android app](https://img.shields.io/github/v/release/aman0-007/wheezel?label=android%20app)](https://github.com/aman0-007/wheezel/releases/latest)
+[![Release](https://img.shields.io/github/v/release/aman0-007/wheezel?label=release)](https://github.com/aman0-007/wheezel/releases/latest)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-20174f)](LICENSE)
 
-Air quality in India, day by day, and which stations you can trust.
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![DuckDB](https://img.shields.io/badge/DuckDB-FFF000?style=flat-square&logo=duckdb&logoColor=black)
+![dbt](https://img.shields.io/badge/dbt-FF694B?style=flat-square&logo=dbt&logoColor=white)
+![Apache Parquet](https://img.shields.io/badge/Apache%20Parquet-50ABF1?style=flat-square&logo=apacheparquet&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white)
+![ECharts](https://img.shields.io/badge/ECharts-AA344D?style=flat-square&logo=apacheecharts&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
+![Android](https://img.shields.io/badge/Android-34A853?style=flat-square&logo=android&logoColor=white)
 
-**Live site: https://aman0-007.github.io/wheezel/** · **[Download the Android app](https://github.com/aman0-007/wheezel/releases/latest/download/Wheezel.apk)**
+### [Open the website](https://aman0-007.github.io/wheezel/) &nbsp;|&nbsp; [Download the Android app](https://github.com/aman0-007/wheezel/releases/latest/download/Wheezel.apk)
 
-The longer the weasel, the worse the air. (The project began as HawaLog, so the Python package keeps that name.)
+</div>
 
-![Wheezel home page: white weasels as bars, longer for cities with worse air](docs/home.png)
+## What it is
 
-The government's air quality feed shows only the latest reading. Once an hour passes, that reading is
-gone. Wheezel saves the feed every 3 hours and fills the hours in between from a second source, so it can
-show trends and spot stations that stop reporting, freeze or misbehave. It covers about 565 stations in 290 cities, runs by itself and costs nothing.
+India's official air quality feed shows only the latest reading. The next update replaces it, and the old one is gone.
 
-The Android app has the same screens and a home-screen widget. It is built with Flutter: see [`app/`](app/README.md).
+Wheezel saves those readings, so you can see how the air changes and which stations stop reporting, freeze or
+misbehave. It covers about 290 cities and 565 stations, runs by itself and costs nothing.
+
+- **See any city:** AQI now, the last 24 hours and the last 30 days
+- **Compare:** up to 4 cities side by side
+- **Check the stations:** a reliability score for each one
+- **Android app:** the same screens, and a home-screen widget with a 3D weasel
+
+| Website | Phone |
+| --- | --- |
+| <img src="docs/home.png" alt="Home page: white weasels as bars, longer for cities with worse air" width="600"> | <img src="docs/phone.png" alt="Delhi on a phone: a folded weasel as long as its AQI" width="208"> |
 
 ## How it works
 
@@ -35,31 +57,13 @@ GitHub Actions runs every step. There is no server and no database to look after
 
 | Workflow | When | What it does |
 | --- | --- | --- |
-| CPCB fetch | Every 3 hours | Saves the feed as one new Parquet file, with up to 3 tries |
-| OpenAQ fill | 8:22 am and 8:22 pm IST | Saves OpenAQ values for the hours in between |
-| Website | After a fetch, a new app release, or a change to the site or models | Builds and tests the models, then publishes the site |
-| Android app | On every change to the app | Tests and builds the APK, then publishes it as a new release |
+| CPCB fetch | Every 3 hours | Saves the official feed as a new Parquet file |
+| OpenAQ fill | Twice a day | Fills the hours in between |
+| Website | After a fetch, an app release, or a change to the site or models | Tests the data, then publishes the site |
+| Android app | On every change to the app | Tests, builds and releases the APK |
 | Tests | On every push | Runs the Python tests |
 
-If a dbt test fails, nothing is published and the last good site stays online. When the newest reading
-is over 9 hours old, the site says so.
-
-## Why these tools
-
-| Choice | Reason |
-| --- | --- |
-| Parquet files on a `data` branch | Small, typed and free to keep. Raw files are never changed, so any model can be rebuilt. |
-| DuckDB | Reads the Parquet files directly. The data is far too small to need Spark or a warehouse. |
-| dbt | Every rule is a tested SQL model, in clear steps. |
-| GitHub Actions | Two small jobs do not need Airflow. |
-| Static site | Free, fast and nothing to keep running. |
-
-## Why every 3 hours and not every hour
-
-GitHub often starts scheduled runs late or skips them, so an hourly design would leave random holes. CPCB
-scores are averages over 24 hours and change slowly, so 3 hours apart is close enough to follow them. OpenAQ
-keeps history, so it fills the hours in between. It gets its values about half a day late, so each run asks
-again for the last 3 days and saves only the rows that are new.
+If a data test fails, nothing is published and the last good site stays online.
 
 ## What I found in the data
 
@@ -78,7 +82,33 @@ breakpoints and compared the result with the feed for the same hour (30 Dec 2026
 **The feed ignores Python's default name.** Requests called `python-requests` hang until they fail with
 HTTP 502, while the same request from curl works. Sending the project's own User-Agent fixed it.
 
-## How AQI is worked out
+## More detail
+
+<details>
+<summary><b>Why these tools</b></summary>
+
+| Choice | Reason |
+| --- | --- |
+| Parquet files on a `data` branch | Small, typed and free to keep. Raw files are never changed, so any model can be rebuilt. |
+| DuckDB | Reads the Parquet files directly. The data is far too small to need Spark or a warehouse. |
+| dbt | Every rule is a tested SQL model, in clear steps. |
+| GitHub Actions | Two small jobs do not need Airflow. |
+| Static site | Free, fast and nothing to keep running. |
+
+</details>
+
+<details>
+<summary><b>Why every 3 hours and not every hour</b></summary>
+
+GitHub often starts scheduled runs late or skips them, so an hourly design would leave random holes. CPCB
+scores are averages over 24 hours and change slowly, so 3 hours apart is close enough to follow them. OpenAQ
+keeps history, so it fills the hours in between. It gets its values about half a day late, so each run asks
+again for the last 3 days and saves only the rows that are new.
+
+</details>
+
+<details>
+<summary><b>How AQI is worked out</b></summary>
 
 This follows CPCB's [National Air Quality Index](https://smartnet.niua.org/sites/default/files/resources/Air%20Quality%20Index.pdf) method.
 
@@ -87,7 +117,10 @@ This follows CPCB's [National Air Quality Index](https://smartnet.niua.org/sites
 - **Hours without a CPCB reading:** OpenAQ concentrations are averaged and turned into scores with CPCB's breakpoints. CPCB gives
   no upper limit for "Severe", so scores there use a common extension and stop at 500.
 
-## How faulty sensors are found
+</details>
+
+<details>
+<summary><b>How faulty sensors are found</b></summary>
 
 Each station gets a reliability score: good readings ÷ expected readings × 100, over 30 days. This is the
 project's own rule, not CPCB's.
@@ -101,7 +134,10 @@ project's own rule, not CPCB's.
 Two more checks do not lower the score. A station far from others in its city in half of a day's readings is marked for a
 closer look, because dirty corners are real. PM2.5 above PM10 gives a test warning, because PM10 includes PM2.5.
 
-## Models
+</details>
+
+<details>
+<summary><b>dbt models</b></summary>
 
 | Model | One row per |
 | --- | --- |
@@ -117,13 +153,18 @@ closer look, because dirty corners are real. PM2.5 above PM10 gives a test warni
 | `mart_city_aqi`, `mart_city_pollutants`, `mart_city_daily` | city and hour, pollutant or day |
 | `mart_station_reliability` | station |
 
-## Known limits
+</details>
+
+<details>
+<summary><b>Known limits</b></summary>
 
 - GitHub can start a scheduled run late or skip it. OpenAQ covers most of those hours, half a day later.
 - About 415 stations are matched to OpenAQ. The others have only the 3-hourly CPCB readings.
 - In a city where only some stations are matched, the hours from OpenAQ average fewer stations.
 - Records began on 31 December 2026, so long trends will take time.
 - Many small files build up. Old ones will need combining into monthly files.
+
+</details>
 
 ## Run it yourself
 
@@ -148,13 +189,38 @@ To run your own copy on GitHub:
 3. In **Settings > Pages**, set the source to **GitHub Actions**.
 4. Run "CPCB fetch" from the Actions tab.
 
-## Licence and brand
+## Folders
 
-The code is under the [MIT licence](LICENSE). The data, map, icons and font keep their own licences, listed below.
-Logo, colours, font and the social preview are in the [brand kit](docs/brand/README.md).
+| Folder | What is inside |
+| --- | --- |
+| `src` | The Python code that fetches the data |
+| `dbt` | SQL models and data tests |
+| `scripts` | Turns the models into the website's JSON files |
+| `site` | The website, in Next.js |
+| [`app`](app/README.md) | The Android app and widget, in Flutter and Kotlin |
+| [`docs/brand`](docs/brand/README.md) | Logo, colours and font |
+| `data` branch | Every saved reading |
+
+The project began as HawaLog, so the Python package keeps that name.
 
 ## Credits
 
 - Data: Central Pollution Control Board (CPCB), Government of India, through data.gov.in. Gaps from [OpenAQ](https://openaq.org).
 - Map: state boundaries from [DataMeet](https://github.com/datameet/maps), CC BY 4.0, simplified.
 - Icons: [Lucide](https://lucide.dev), ISC licence. Font: Fredoka, SIL Open Font License.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The data, map, icons and font keep their own licences.
+
+<br>
+
+<div align="center">
+
+<a href="https://aman0-007.github.io/wheezel/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/mark-light.svg"><img src="docs/brand/mark-dark.svg" alt="Wheezel" width="120"></picture></a>
+
+**The longer the weasel, the worse the air.**
+
+Made by [Aman Dwivedi](https://github.com/aman0-007)
+
+</div>
