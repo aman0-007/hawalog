@@ -54,7 +54,7 @@ enum class WidgetStyle {
 
 /** The home-screen widget. Android wakes it once an hour, and the app wakes it when something changes. */
 class AqiWidget : AppWidgetProvider() {
-    /** A tap on the weasel makes it move and looks for a new reading. */
+    /** A tap makes the weasel move and looks for a new reading. */
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != TAP) return super.onReceive(context, intent)
         val manager = AppWidgetManager.getInstance(context)
@@ -139,19 +139,18 @@ class AqiWidget : AppWidgetProvider() {
             val films = context.resources.obtainTypedArray(R.array.weasels)
             val film = films.getResourceId(WidgetPicture.film(reading.aqi), 0)
             films.recycle()
-            val weasel = RemoteViews(context.packageName, film)
-            val tap = Intent(context, AqiWidget::class.java).setAction(TAP)
-            weasel.setOnClickPendingIntent(R.id.weasel, PendingIntent.getBroadcast(context, 1, tap, PendingIntent.FLAG_IMMUTABLE))
-            views.addView(R.id.stage, weasel)
+            views.addView(R.id.stage, RemoteViews(context.packageName, film))
         }
         views.setContentDescription(R.id.picture, WidgetPicture.words(city?.name, reading))
 
-        val open = Intent(context, MainActivity::class.java)
-        if (city != null) open.putExtra("slug", city.slug).putExtra("name", city.name).putExtra("state", city.state)
-        views.setOnClickPendingIntent(
-            R.id.widget,
-            PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
-        )
+        // A tap never opens the app: it makes the weasel run and looks for a new reading. The one exception is a
+        // new widget without a city, because the city is chosen in the app.
+        val tap = if (city == null) {
+            PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        } else {
+            PendingIntent.getBroadcast(context, 1, Intent(context, AqiWidget::class.java).setAction(TAP), PendingIntent.FLAG_IMMUTABLE)
+        }
+        views.setOnClickPendingIntent(R.id.widget, tap)
         manager.updateAppWidget(id, views)
     }
 

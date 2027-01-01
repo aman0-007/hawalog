@@ -1,5 +1,5 @@
 <animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="true">
-    <item android:drawable="@drawable/weasel_04_00" android:duration="350"/>
+    <item android:drawable="@drawable/weasel_04_00" android:duration="250"/>
     <item android:drawable="@drawable/weasel_04_01" android:duration="75"/>
     <item android:drawable="@drawable/weasel_04_02" android:duration="75"/>
     <item android:drawable="@drawable/weasel_04_03" android:duration="75"/>
@@ -18,5 +18,14 @@
     <item android:drawable="@drawable/weasel_04_16" android:duration="75"/>
     <item android:drawable="@drawable/weasel_04_17" android:duration="75"/>
     <item android:drawable="@drawable/weasel_04_18" android:duration="75"/>
+    <item android:drawable="@drawable/weasel_04_19" android:duration="75"/>
+    <item android:drawable="@drawable/weasel_04_20" android:duration="75"/>
+    <item android:drawable="@drawable/weasel_04_21" android:duration="75"/>
+    <item android:drawable="@drawable/weasel_04_22" android:duration="75"/>
+    <item android:drawable="@drawable/weasel_04_23" android:duration="75"/>
+    <item android:drawable="@drawable/weasel_04_24" android:duration="75"/>
+    <item android:drawable="@drawable/weasel_04_25" android:duration="75"/>
+    <item android:drawable="@drawable/weasel_04_26" android:duration="75"/>
+    <item android:drawable="@drawable/weasel_04_27" android:duration="75"/>
     <item android:drawable="@drawable/weasel_04_00" android:duration="75"/>
 </animation-list>

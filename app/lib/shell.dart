@@ -60,9 +60,6 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     SharedPreferences.getInstance().then((saved) {
       if (mounted) setState(() => _dark ??= saved.getBool('dark'));
     });
-    void open(Place place) => openCity(place.slug, place.name, place.state);
-    onWidgetTap(open);
-    openedCity().then((place) => place == null || !mounted ? null : open(place));
     _updateWidget();
   }
 

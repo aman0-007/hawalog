@@ -124,8 +124,8 @@ class WidgetPicture(context: Context, private val dark: Boolean, private val sty
          */
         fun stage(width: Int, height: Int, style: WidgetStyle, aqi: Int?): RectF {
             val pad = if (style == WidgetStyle.CLEAR) 7f else 12f
-            val used = .47f + .0275f * film(aqi ?: 1)
-            val larger = min(1.35f, 1 / used)
+            val used = .49f + .0225f * film(aqi ?: 1)
+            val larger = min(1.5f, 1 / used)
             val tall = minOf((width - 2 * pad) / 3 * larger, height * .4f, 96f)
             return RectF(pad, height - pad - tall, pad + tall * 3, height - pad)
         }
@@ -141,7 +141,7 @@ class WidgetPicture(context: Context, private val dark: Boolean, private val sty
         fun words(city: String?, reading: Reading?) = when {
             city == null -> "Wheezel. Tap to choose your city"
             reading == null -> "$city. Waiting for a reading"
-            else -> "$city. AQI ${reading.aqi ?: "not known"}, ${levelOf(reading.aqi)?.let { NAMES[it] } ?: "no data"}, ${reading.age()}"
+            else -> "$city. AQI ${reading.aqi ?: "not known"}, ${levelOf(reading.aqi)?.let { NAMES[it] } ?: "no data"}, ${reading.age()}. Tap to refresh"
         }
     }
 }

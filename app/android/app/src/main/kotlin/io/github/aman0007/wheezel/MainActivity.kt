@@ -6,7 +6,6 @@ import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
-import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.location.Location
 import android.location.LocationListener
@@ -21,19 +20,11 @@ import io.flutter.plugin.common.MethodChannel
 
 /** Does the few things that only Android can do: the widget and the phone's location. */
 class MainActivity : FlutterActivity() {
-    private lateinit var channel: MethodChannel
-    private var opened: Map<String, String>? = null // the city of a tapped widget
     private var locationAnswer: MethodChannel.Result? = null
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        opened = cityOf(intent)
-        super.onCreate(savedInstanceState)
-    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "wheezel/phone")
-        channel.setMethodCallHandler { call, result ->
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "wheezel/phone").setMethodCallHandler { call, result ->
             when (call.method) {
                 "savedCity" -> result.success(WidgetCity.load(this)?.toMap())
                 "saveCity" -> {
@@ -49,23 +40,12 @@ class MainActivity : FlutterActivity() {
                 }
                 "refreshWidget" -> { AqiWidget.refresh(this); result.success(null) }
                 "addWidget" -> result.success(addWidget())
-                "openedCity" -> { result.success(opened); opened = null }
                 "followsAlways" -> result.success(PhoneLocation.allowedAlways(this))
                 "allowAlways" -> allowAlways(result)
                 "location" -> findLocation(call.argument<Boolean>("ask") == true, result)
                 else -> result.notImplemented()
             }
         }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        cityOf(intent)?.let { channel.invokeMethod("openCity", it) }
-    }
-
-    private fun cityOf(intent: Intent?): Map<String, String>? {
-        val slug = intent?.getStringExtra("slug") ?: return null
-        return mapOf("slug" to slug, "name" to intent.getStringExtra("name")!!, "state" to intent.getStringExtra("state")!!)
     }
 
     /** "there" when a widget is already on the home screen, "asked" when Android now offers to add one. */

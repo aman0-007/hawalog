@@ -59,16 +59,6 @@ Future<void> refreshWidget() => _ask('refreshWidget');
 /// "there", "asked" or "by hand".
 Future<String?> addWidget() => _ask<String>('addWidget');
 
-/// The city of the widget that opened the app, if a widget did.
-Future<Place?> openedCity() async {
-  final map = await _ask<Map>('openedCity');
-  return map == null ? null : _place(map);
-}
-
-void onWidgetTap(void Function(Place place) open) => _phone.setMethodCallHandler((call) async {
-      if (call.method == 'openCity') open(_place(call.arguments));
-    });
-
 double kilometres(num lat1, num lon1, num lat2, num lon2) {
   double rad(num degrees) => degrees * pi / 180;
   final a = pow(sin(rad(lat2 - lat1) / 2), 2) + cos(rad(lat1)) * cos(rad(lat2)) * pow(sin(rad(lon2 - lon1) / 2), 2);

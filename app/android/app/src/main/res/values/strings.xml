@@ -1,4 +1,3 @@
 <resources>
     <string name="widget_about">The air quality of your city, as a weasel</string>
-    <string name="weasel_about">Weasel. Tap to refresh</string>
 </resources>
