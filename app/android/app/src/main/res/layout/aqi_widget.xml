@@ -10,4 +10,10 @@
         android:layout_height="match_parent"
         android:contentDescription="@string/widget_about"
         android:scaleType="fitCenter" />
+
+    <!-- The moving weasel goes in here. Padding keeps it in its place at the bottom. -->
+    <FrameLayout
+        android:id="@+id/stage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 </FrameLayout>

@@ -15,8 +15,6 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.RemoteViews
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlin.concurrent.thread
 
 /** The city that the person chose in the app, kept where the widget can read it. */
@@ -56,11 +54,19 @@ enum class WidgetStyle {
 
 /** The home-screen widget. Android wakes it once an hour, and the app wakes it when something changes. */
 class AqiWidget : AppWidgetProvider() {
+    /** A tap on the weasel makes it move and looks for a new reading. */
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != TAP) return super.onReceive(context, intent)
+        val manager = AppWidgetManager.getInstance(context)
+        onUpdate(context, manager, manager.getAppWidgetIds(ComponentName(context, AqiWidget::class.java)))
+    }
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { show(context, manager, it) }
         val wait = goAsync() // the download must not block the phone
         thread {
             try {
+                PhoneLocation.followCity(context)
                 if (download(context)) ids.forEach { show(context, manager, it) }
             } finally {
                 wait.finish()
@@ -71,17 +77,16 @@ class AqiWidget : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
         show(context, manager, id)
 
-    /** Saves the newest reading. Without a connection the last one stays, with its time. */
+    /** Saves the newest reading, and says whether it is a new one. Offline, the last one stays, with its time. */
     private fun download(context: Context): Boolean {
         val city = WidgetCity.load(context) ?: return false
         return try {
-            val link = URL("${city.address}/city/${city.slug}.json").openConnection() as HttpURLConnection
-            link.connectTimeout = 4000
-            link.readTimeout = 4000
-            val file = JSONObject(link.inputStream.use { it.reader().readText() })
-            val reading = JSONObject().put("aqi", file.opt("aqi")).put("latest", file.getString("latest"))
+            val file = JSONObject(readPage("${city.address}/city/${city.slug}.json"))
+            val reading = JSONObject().put("aqi", file.opt("aqi")).put("latest", file.getString("latest")).toString()
+            val store = WidgetCity.store(context)
             if (WidgetCity.load(context)?.slug != city.slug) return false // another city was chosen meanwhile
-            WidgetCity.store(context).edit().putString("reading", reading.toString()).commit()
+            if (store.getString("reading", null) == reading) return false
+            store.edit().putString("reading", reading).commit()
         } catch (_: Exception) {
             false
         }
@@ -122,6 +127,23 @@ class AqiWidget : AppWidgetProvider() {
             views.setImageViewBitmap(R.id.picture, picture(dark))
             views.setInt(R.id.widget, "setBackgroundResource", if (dark) R.drawable.widget_dark else R.drawable.widget_light)
         }
+
+        // The weasel is a ready-made film, one for each length. Android plays it once whenever it comes into view:
+        // after this update, and every time the person returns to the home screen.
+        val stage = WidgetPicture.stage(width, height, style, reading?.aqi)
+        val dp = context.resources.displayMetrics.density
+        fun px(size: Float) = (size * dp).toInt()
+        views.setViewPadding(R.id.stage, px(stage.left), px(stage.top), px(width - stage.right), px(height - stage.bottom))
+        views.removeAllViews(R.id.stage)
+        if (reading?.aqi != null) {
+            val films = context.resources.obtainTypedArray(R.array.weasels)
+            val film = films.getResourceId(WidgetPicture.film(reading.aqi), 0)
+            films.recycle()
+            val weasel = RemoteViews(context.packageName, film)
+            val tap = Intent(context, AqiWidget::class.java).setAction(TAP)
+            weasel.setOnClickPendingIntent(R.id.weasel, PendingIntent.getBroadcast(context, 1, tap, PendingIntent.FLAG_IMMUTABLE))
+            views.addView(R.id.stage, weasel)
+        }
         views.setContentDescription(R.id.picture, WidgetPicture.words(city?.name, reading))
 
         val open = Intent(context, MainActivity::class.java)
@@ -144,6 +166,8 @@ class AqiWidget : AppWidgetProvider() {
     }
 
     companion object {
+        private const val TAP = "io.github.aman0007.wheezel.TAP"
+
         fun refresh(context: Context) {
             val ids = AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, AqiWidget::class.java))
             if (ids.isEmpty()) return

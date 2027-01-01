@@ -4,7 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.TextPaint
 import android.text.TextUtils
@@ -13,7 +13,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import kotlin.math.max
 import kotlin.math.min
 
 /** One city reading. aqi is null when CPCB's rules give no AQI. */
@@ -37,7 +36,7 @@ class Reading(val aqi: Int?, private val time: Date) {
     }
 }
 
-/** Draws the widget as one picture, because widgets cannot use the app's own font or shapes. */
+/** Draws everything except the weasel as one picture, because widgets cannot use the app's own font or shapes. */
 class WidgetPicture(context: Context, private val dark: Boolean, private val style: WidgetStyle) {
     private val density = context.resources.displayMetrics.density
     private val bold = Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/Fredoka-600.ttf")
@@ -80,16 +79,9 @@ class WidgetPicture(context: Context, private val dark: Boolean, private val sty
         canvas.say(shownName, pad, pad + 13, name)
         canvas.say(age, w - pad - small.measureText(age), pad + 13, small)
 
-        // The weasel stands at the bottom
-        val tall = minOf(h * .24f, room * .24f, 44f) // small enough for its length to show the AQI
-        canvas.save()
-        canvas.translate(pad, h - pad - tall + 2)
-        weasel(canvas, room, tall, reading?.aqi)
-        canvas.restore()
-
         // The number, with the level's dot and name
         val top = pad + 20
-        val space = h - pad - tall - top
+        val space = stage(widthDp, heightDp, style, reading?.aqi).run { this.top + height() * .1f } - top // the weasel stands below
         val level = reading?.let { levelOf(it.aqi) }
         if (city == null || reading == null) {
             val line = ink(14f, medium, text)
@@ -118,84 +110,26 @@ class WidgetPicture(context: Context, private val dark: Boolean, private val sty
     }
 
     private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-    private fun line(color: Int, width: Float) = fill(color).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = width
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-    }
-
-    /**
-     * The same bar weasel as in the app, 60 units tall. It is shortest at AQI 0 and fills the width at 500.
-     * Unlike the app's bars, this scale never changes, so the weasel always grows when the air gets worse.
-     */
-    private fun weasel(canvas: Canvas, width: Float, tall: Float, aqi: Int?) {
-        val scale = tall / 60
-        canvas.scale(scale, scale)
-        canvas.translate(41f, 0f)
-        val longest = max(width / scale - 62, SHORTEST)
-        val nose = SHORTEST + (longest - SHORTEST) * min(aqi ?: 0, 500) / 500
-        val level = levelOf(aqi) ?: 0
-        // White fur needs a dark line around it when there is no plain background.
-        if (style != WidgetStyle.SOLID) shape(canvas, nose, INK, 7f)
-        shape(canvas, nose, FUR, 0f)
-        canvas.drawLine(-28f, 22.2f, -34f, 22f, line(if (dark || clear) PINK else INK, 13f))
-        canvas.translate(nose, 26f)
-        face(canvas, level)
-        if (level >= 3) {
-            if (clear) wheeze(canvas, line(edge, 8f))
-            wheeze(canvas, line(text, 3f))
-        }
-    }
-
-    /** Tail, legs, body, ears and head in one colour, made thicker on every side by half of [grow]. */
-    private fun shape(canvas: Canvas, nose: Float, color: Int, grow: Float) {
-        val paint = line(color, grow).apply { if (grow == 0f) style = Paint.Style.FILL else style = Paint.Style.FILL_AND_STROKE }
-        canvas.drawPath(Path().apply { moveTo(8f, 34f); cubicTo(-12f, 36f, -18f, 22f, -34f, 22f) }, line(color, 13f + grow))
-        for (x in listOf(7.8f, 24f, nose - 61.2f, nose - 45)) canvas.drawRoundRect(x, 40f, x + 10, 57f, 5f, 5f, paint)
-        canvas.drawRoundRect(0f, 16f, nose - 21.6f, 47f, 15.5f, 15.5f, paint)
-        canvas.save()
-        canvas.translate(nose, 26f)
-        for (x in EARS) canvas.drawCircle(x, -20f, 7.5f, paint)
-        canvas.drawPath(HEAD, paint)
-        canvas.restore()
-    }
-
-    private fun wheeze(canvas: Canvas, paint: Paint) {
-        canvas.drawLine(8f, -6f, 17f, -11f, paint)
-        canvas.drawLine(10f, 2f, 17f, 2f, paint)
-        canvas.drawLine(8f, 10f, 17f, 15f, paint)
-    }
-
-    private fun face(canvas: Canvas, level: Int) {
-        for (x in EARS) canvas.drawCircle(x, -23f, 3.2f, fill(PINK))
-        val eye = line(INK, 3.4f)
-        when (level) {
-            0, 1 -> canvas.drawCircle(-17f, -4f, 3.4f, fill(INK))
-            2 -> canvas.drawLine(-22f, -4f, -13f, -4f, eye)
-            3 -> {
-                canvas.drawLine(-23f, -5f, -14f, -8.5f, eye)
-                canvas.drawCircle(-17f, 0f, 2.6f, fill(INK))
-            }
-            else -> canvas.drawPath(Path().apply { moveTo(-22f, -8f); lineTo(-14f, -4f); lineTo(-22f, 0f) }, eye)
-        }
-        canvas.drawCircle(-2f, 1f, 4.4f, fill(PINK))
-    }
 
     companion object {
         private const val INK = 0xFF20174F.toInt()
         private const val FUR = 0xFFFFFFFF.toInt()
-        private const val PINK = 0xFFFF86B8.toInt()
-        private const val SHORTEST = 69f // the head and tail need this much
-        private val EARS = listOf(-39f, -24f)
-        private val HEAD = Path().apply {
-            moveTo(-30f, -20f)
-            cubicTo(-14f, -20f, 0f, -8f, 0f, 2f)
-            cubicTo(0f, 12f, -12f, 17f, -30f, 17f)
-            cubicTo(-44f, 17f, -50f, 8f, -50f, -2f)
-            cubicTo(-50f, -13f, -42f, -20f, -30f, -20f)
-            close()
+
+        /** Which of the 20 weasels: the first is for AQI 1 to 25, the last for 476 to 500. */
+        fun film(aqi: Int) = ((aqi - 1) / 25).coerceIn(0, 19)
+
+        /**
+         * Where the weasel's picture goes, in dp. Each is three times as wide as tall, and a short weasel leaves its
+         * right side empty. So short ones are drawn larger, and only that empty part goes past the widget's edge.
+         */
+        fun stage(width: Int, height: Int, style: WidgetStyle, aqi: Int?): RectF {
+            val pad = if (style == WidgetStyle.CLEAR) 7f else 12f
+            val used = .47f + .0275f * film(aqi ?: 1)
+            val larger = min(1.35f, 1 / used)
+            val tall = minOf((width - 2 * pad) / 3 * larger, height * .4f, 96f)
+            return RectF(pad, height - pad - tall, pad + tall * 3, height - pad)
         }
+
         private val NAMES = listOf("Good", "Satisfactory", "Moderate", "Poor", "Very poor", "Severe")
         private val LIMITS = listOf(50, 100, 200, 300, 400)
         private val LEVELS = listOf(0xFF1E9E5A, 0xFF8DBF3F, 0xFFF0C419, 0xFFF08A24, 0xFFD93A2B, 0xFF7E1F2F).map { it.toInt() }

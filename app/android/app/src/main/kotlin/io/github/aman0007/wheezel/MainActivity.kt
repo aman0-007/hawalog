@@ -1,5 +1,6 @@
 package io.github.aman0007.wheezel
 
+import android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.annotation.SuppressLint
 import android.app.PendingIntent
@@ -49,6 +50,8 @@ class MainActivity : FlutterActivity() {
                 "refreshWidget" -> { AqiWidget.refresh(this); result.success(null) }
                 "addWidget" -> result.success(addWidget())
                 "openedCity" -> { result.success(opened); opened = null }
+                "followsAlways" -> result.success(PhoneLocation.allowedAlways(this))
+                "allowAlways" -> allowAlways(result)
                 "location" -> findLocation(call.argument<Boolean>("ask") == true, result)
                 else -> result.notImplemented()
             }
@@ -77,30 +80,39 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun findLocation(ask: Boolean, result: MethodChannel.Result) {
-        if (checkSelfPermission(ACCESS_COARSE_LOCATION) == PERMISSION_GRANTED) return readLocation(result)
+        if (PhoneLocation.allowed(this)) return readLocation(result)
         if (!ask) return result.success(null)
         locationAnswer?.success(null)
         locationAnswer = result
         requestPermissions(arrayOf(ACCESS_COARSE_LOCATION), 1)
     }
 
+    /** Lets the widget change its city while the app is closed. Android shows its own page for this. */
+    private fun allowAlways(result: MethodChannel.Result) {
+        if (PhoneLocation.allowedAlways(this) || Build.VERSION.SDK_INT < 29) return result.success(PhoneLocation.allowedAlways(this))
+        locationAnswer?.success(null)
+        locationAnswer = result
+        requestPermissions(arrayOf(ACCESS_BACKGROUND_LOCATION), 2)
+    }
+
     override fun onRequestPermissionsResult(code: Int, permissions: Array<String>, granted: IntArray) {
         super.onRequestPermissionsResult(code, permissions, granted)
         val result = locationAnswer ?: return
         locationAnswer = null
-        if (granted.firstOrNull() == PERMISSION_GRANTED) readLocation(result) else result.error("denied", null, null)
+        if (code == 2) {
+            result.success(PhoneLocation.allowedAlways(this))
+            AqiWidget.refresh(this)
+        } else if (granted.firstOrNull() == PERMISSION_GRANTED) readLocation(result) else result.error("denied", null, null)
     }
 
     /** A rough place is enough to find the city. The newest known one is used before asking for a new one. */
     @SuppressLint("MissingPermission") // checked by both callers
     private fun readLocation(result: MethodChannel.Result) {
-        val manager = getSystemService(LOCATION_SERVICE) as LocationManager
-        // Before Android 12, the GPS may not be read with permission for a rough place only.
-        val providers = manager.getProviders(true).filter { it != LocationManager.GPS_PROVIDER || Build.VERSION.SDK_INT >= 31 }
-        val recent = providers.mapNotNull { manager.getLastKnownLocation(it) }.maxByOrNull { it.time }
-        if (recent != null && System.currentTimeMillis() - recent.time < 60 * 60 * 1000) return result.success(pair(recent))
+        val manager = PhoneLocation.manager(this)
+        val recent = PhoneLocation.lastKnown(this)
+        if (recent != null && PhoneLocation.isRecent(recent)) return result.success(pair(recent))
         // Ask every source at once and take the first answer.
-        val sources = providers - LocationManager.PASSIVE_PROVIDER
+        val sources = PhoneLocation.sources(this) - LocationManager.PASSIVE_PROVIDER
         if (sources.isEmpty()) return result.success(recent?.let(::pair))
 
         val handler = Handler(Looper.getMainLooper())

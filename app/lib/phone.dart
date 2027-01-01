@@ -38,6 +38,12 @@ Future<void> saveCity(Place place, {required bool follow}) => _ask('saveCity', {
       'slug': place.slug, 'name': place.name, 'state': place.state, 'follow': follow, 'address': dataAddress,
     });
 
+/// Whether the widget may change its city while the app is closed.
+Future<bool> followsAlways() async => await _ask<bool>('followsAlways') ?? false;
+
+/// Opens Android's own question. True when the person chose "Allow all the time".
+Future<bool> allowAlways() async => await _ask<bool>('allowAlways') ?? false;
+
 /// What is behind the widget. The names match WidgetStyle in Kotlin.
 enum WidgetStyle { clear, tinted, solid }
 

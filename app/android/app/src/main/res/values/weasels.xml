@@ -1,0 +1,24 @@
+<resources>
+    <array name="weasels">
+        <item>@layout/weasel_00</item>
+        <item>@layout/weasel_01</item>
+        <item>@layout/weasel_02</item>
+        <item>@layout/weasel_03</item>
+        <item>@layout/weasel_04</item>
+        <item>@layout/weasel_05</item>
+        <item>@layout/weasel_06</item>
+        <item>@layout/weasel_07</item>
+        <item>@layout/weasel_08</item>
+        <item>@layout/weasel_09</item>
+        <item>@layout/weasel_10</item>
+        <item>@layout/weasel_11</item>
+        <item>@layout/weasel_12</item>
+        <item>@layout/weasel_13</item>
+        <item>@layout/weasel_14</item>
+        <item>@layout/weasel_15</item>
+        <item>@layout/weasel_16</item>
+        <item>@layout/weasel_17</item>
+        <item>@layout/weasel_18</item>
+        <item>@layout/weasel_19</item>
+    </array>
+</resources>

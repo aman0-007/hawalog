@@ -177,7 +177,7 @@ class _WidgetButton extends StatefulWidget {
 }
 
 class _WidgetButtonState extends State<_WidgetButton> {
-  bool _mine = false, _follow = false;
+  bool _mine = false, _follow = false, _always = false;
   WidgetStyle _style = WidgetStyle.clear;
   String? _message;
 
@@ -190,9 +190,11 @@ class _WidgetButtonState extends State<_WidgetButton> {
   Future<void> _check() async {
     final mine = await savedCity();
     final style = await widgetStyle();
+    final always = await followsAlways();
     if (!mounted) return;
     setState(() {
       _style = style;
+      _always = always;
       _mine = mine?.place.slug == widget.place.slug;
       _follow = mine?.follow ?? false;
     });
@@ -210,6 +212,17 @@ class _WidgetButtonState extends State<_WidgetButton> {
         });
   }
 
+  Future<void> _followAlways() async {
+    final allowed = await allowAlways();
+    if (!mounted) return;
+    setState(() {
+      _always = allowed;
+      _message = allowed
+          ? null
+          : 'Not turned on. You can allow it in Android’s settings: Apps, Wheezel, Permissions, Location, Allow all the time.';
+    });
+  }
+
   Future<void> _paint(WidgetStyle style) async {
     setState(() => _style = style);
     await setWidgetStyle(style);
@@ -219,7 +232,12 @@ class _WidgetButtonState extends State<_WidgetButton> {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
         PillButton(_mine ? 'Your widget city' : 'Show in widget',
             icon: _mine ? Icons.check : Icons.widgets_outlined, onTap: _use),
-        if (_mine && _follow) const Text('Chosen by your location. It is checked each time you open the app.'),
+        if (_mine && _follow && _always) const Text('The widget changes its city by itself when you travel.'),
+        if (_mine && _follow && !_always) ...[
+          const Text('Chosen by your location when you open the app. To change it even when the app is closed, '
+              'choose “Allow all the time” on the next screen. Your location stays on your phone.'),
+          PillButton('Change city automatically', icon: Icons.explore_outlined, onTap: _followAlways),
+        ],
         if (_message != null) Text(_message!),
         if (_mine) const Text('Widget background'),
         if (_mine)
