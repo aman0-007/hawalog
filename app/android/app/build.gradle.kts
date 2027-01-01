@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.aman0007.wheezel"
-        minSdk = flutter.minSdkVersion
+        minSdk = 26 // the weasel's film needs Android 8
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

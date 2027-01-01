@@ -90,7 +90,7 @@ class Credits extends StatelessWidget {
         link('DataMeet', 'https://github.com/datameet/maps'),
         const TextSpan(text: ', CC BY 4.0, simplified. Code: '),
         link('GitHub', 'https://github.com/aman0-007/wheezel'),
-        const TextSpan(text: '.'),
+        const TextSpan(text: '. Version $appVersion.'),
       ]),
     );
   }

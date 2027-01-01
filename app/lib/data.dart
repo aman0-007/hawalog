@@ -6,6 +6,9 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 
+/// Shown at the bottom of every page. A test checks that it matches pubspec.yaml.
+const appVersion = '1.5.0';
+
 const dataAddress = 'https://aman0-007.github.io/wheezel/data';
 
 typedef Json = Map<String, dynamic>;

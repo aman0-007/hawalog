@@ -38,7 +38,8 @@ class Reading(val aqi: Int?, private val time: Date) {
 
 /** Draws everything except the weasel as one picture, because widgets cannot use the app's own font or shapes. */
 class WidgetPicture(context: Context, private val dark: Boolean, private val style: WidgetStyle) {
-    private val density = context.resources.displayMetrics.density
+    private val resources = context.resources
+    private val density = resources.displayMetrics.density
     private val bold = Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/Fredoka-600.ttf")
     private val medium = Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/Fredoka-500.ttf")
     private val text = if (dark) 0xFFF3F1FF.toInt() else INK
@@ -81,7 +82,9 @@ class WidgetPicture(context: Context, private val dark: Boolean, private val sty
 
         // The number, with the level's dot and name
         val top = pad + 20
-        val space = stage(widthDp, heightDp, style, reading?.aqi).run { this.top + height() * .1f } - top // the weasel stands below
+        // The standing weasel needs some room at the bottom.
+        val heights = resources.getIntArray(if (isWide(widthDp, heightDp)) R.array.weasels_wide_height else R.array.weasels_small_height)
+        val space = stage(widthDp, heightDp, style).run { bottom - height() * heights[film(reading?.aqi ?: 1)] / 1000f } - 2 - top
         val level = reading?.let { levelOf(it.aqi) }
         if (city == null || reading == null) {
             val line = ink(14f, medium, text)
@@ -118,16 +121,14 @@ class WidgetPicture(context: Context, private val dark: Boolean, private val sty
         /** Which of the 20 weasels: the first is for AQI 1 to 25, the last for 476 to 500. */
         fun film(aqi: Int) = ((aqi - 1) / 25).coerceIn(0, 19)
 
-        /**
-         * Where the weasel's picture goes, in dp. Each is three times as wide as tall, and a short weasel leaves its
-         * right side empty. So short ones are drawn larger, and only that empty part goes past the widget's edge.
-         */
-        fun stage(width: Int, height: Int, style: WidgetStyle, aqi: Int?): RectF {
-            val pad = if (style == WidgetStyle.CLEAR) 7f else 12f
-            val used = .49f + .0225f * film(aqi ?: 1)
-            val larger = min(1.5f, 1 / used)
-            val tall = minOf((width - 2 * pad) / 3 * larger, height * .4f, 96f)
-            return RectF(pad, height - pad - tall, pad + tall * 3, height - pad)
+        fun isWide(width: Int, height: Int) = width > height * 1.25f
+
+        /** Where the weasel's picture goes, in dp: nearly the whole widget, because it runs all the way round. */
+        fun stage(width: Int, height: Int, style: WidgetStyle): RectF {
+            val pad = if (style == WidgetStyle.CLEAR) 4f else 10f
+            val shape = if (isWide(width, height)) 17.6f / 10.2f else .78f // must match render.py
+            val wide = min(width - 2 * pad, (height - 2 * pad) * shape)
+            return RectF(pad, height - pad - wide / shape, pad + wide, height - pad)
         }
 
         private val NAMES = listOf("Good", "Satisfactory", "Moderate", "Poor", "Very poor", "Severe")

@@ -1,8 +1,13 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_auto">
+    android:layout_height="match_parent">
+
+    <!-- The moving weasel goes in here. It is behind the text, so it can run around the number. -->
+    <FrameLayout
+        android:id="@+id/stage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
     <ImageView
         android:id="@+id/picture"
@@ -10,10 +15,4 @@
         android:layout_height="match_parent"
         android:contentDescription="@string/widget_about"
         android:scaleType="fitCenter" />
-
-    <!-- The moving weasel goes in here. Padding keeps it in its place at the bottom. -->
-    <FrameLayout
-        android:id="@+id/stage"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
 </FrameLayout>

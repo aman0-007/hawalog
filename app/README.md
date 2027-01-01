@@ -21,10 +21,11 @@ It shows one city: its AQI, level, reading time and weasel. Tap **Use my locatio
 app to choose the city. The background can be **Clear** (only the wallpaper), **Tinted** or **Solid**. Android refreshes it about once an hour,
 even when the app is closed.
 
-The weasel is 3D. It runs one round when you come back to the home screen, and when you tap the widget. A tap also
+The weasel is 3D. It runs one round of the whole widget, behind the number, when you come back to the home screen, and when you tap the widget. A tap also
 looks for a new reading, and never opens the app. Android tells a widget nothing about swipes between home-screen
 pages, so it cannot react to those. The pictures are made in advance with Three.js (`tool/weasel3d`): 20 lengths
-with 28 pictures each. The widget is written in Kotlin
+in two shapes,
+with 33 pictures each. The widget is written in Kotlin
 (`android/app/src/main/kotlin`), because Android widgets run outside the Flutter app:
 
 | File | What it does |

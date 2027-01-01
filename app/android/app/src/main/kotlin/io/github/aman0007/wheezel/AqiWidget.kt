@@ -46,9 +46,9 @@ enum class WidgetStyle {
 
     companion object {
         fun load(context: Context) =
-            entries.firstOrNull { it.name == WidgetCity.store(context).getString("style", null) } ?: CLEAR
+            entries.firstOrNull { it.name == WidgetCity.store(context).getString("background", null) } ?: CLEAR
 
-        fun save(context: Context, name: String) = WidgetCity.store(context).edit().putString("style", name).commit()
+        fun save(context: Context, name: String) = WidgetCity.store(context).edit().putString("background", name).commit()
     }
 }
 
@@ -130,13 +130,13 @@ class AqiWidget : AppWidgetProvider() {
 
         // The weasel is a ready-made film, one for each length. Android plays it once whenever it comes into view:
         // after this update, and every time the person returns to the home screen.
-        val stage = WidgetPicture.stage(width, height, style, reading?.aqi)
+        val stage = WidgetPicture.stage(width, height, style)
         val dp = context.resources.displayMetrics.density
         fun px(size: Float) = (size * dp).toInt()
         views.setViewPadding(R.id.stage, px(stage.left), px(stage.top), px(width - stage.right), px(height - stage.bottom))
         views.removeAllViews(R.id.stage)
         if (reading?.aqi != null) {
-            val films = context.resources.obtainTypedArray(R.array.weasels)
+            val films = context.resources.obtainTypedArray(if (WidgetPicture.isWide(width, height)) R.array.weasels_wide else R.array.weasels_small)
             val film = films.getResourceId(WidgetPicture.film(reading.aqi), 0)
             films.recycle()
             views.addView(R.id.stage, RemoteViews(context.packageName, film))

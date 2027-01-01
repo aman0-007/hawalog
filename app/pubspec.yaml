@@ -2,7 +2,7 @@ name: wheezel
 description: "Wheezel: air quality in India. The longer the weasel, the worse the air."
 publish_to: 'none'
 
-version: 1.4.0+5
+version: 1.5.0+6
 
 environment:
   sdk: ^3.14.4

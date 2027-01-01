@@ -1,5 +1,6 @@
 // All values here are made-up sample data, not real readings.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +61,10 @@ void main() {
     expect([0, 50, 51, 200, 201, 400, 401, 600].map(levelName),
         ['Good', 'Good', 'Satisfactory', 'Moderate', 'Poor', 'Very poor', 'Severe', 'Severe']);
     expect(levelName(null), 'No data');
+  });
+
+  test('the version on the page is the real one', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: $appVersion+'));
   });
 
   test('times are shown in IST', () {

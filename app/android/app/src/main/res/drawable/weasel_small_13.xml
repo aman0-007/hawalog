@@ -1,0 +1,36 @@
+<animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="true">
+    <item android:duration="250"><inset android:drawable="@drawable/weasel_small_13_00" android:insetLeft="1.43%" android:insetTop="74.40%" android:insetRight="5.70%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_01" android:insetLeft="1.43%" android:insetTop="75.32%" android:insetRight="5.70%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_02" android:insetLeft="2.61%" android:insetTop="74.95%" android:insetRight="8.55%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_03" android:insetLeft="8.55%" android:insetTop="71.61%" android:insetRight="4.51%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_04" android:insetLeft="16.86%" android:insetTop="66.23%" android:insetRight="2.85%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_05" android:insetLeft="27.32%" android:insetTop="59.00%" android:insetRight="1.19%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_06" android:insetLeft="39.67%" android:insetTop="51.39%" android:insetRight="0.48%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_07" android:insetLeft="54.16%" android:insetTop="43.78%" android:insetRight="0.48%" android:insetBottom="0.56%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_08" android:insetLeft="71.02%" android:insetTop="34.51%" android:insetRight="0.95%" android:insetBottom="9.46%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_09" android:insetLeft="77.91%" android:insetTop="24.49%" android:insetRight="2.61%" android:insetBottom="21.34%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_10" android:insetLeft="78.38%" android:insetTop="14.84%" android:insetRight="2.14%" android:insetBottom="36.18%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_11" android:insetLeft="66.98%" android:insetTop="7.05%" android:insetRight="2.85%" android:insetBottom="51.95%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_12" android:insetLeft="51.78%" android:insetTop="6.49%" android:insetRight="5.70%" android:insetBottom="65.68%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_13" android:insetLeft="34.68%" android:insetTop="6.12%" android:insetRight="7.36%" android:insetBottom="76.07%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_14" android:insetLeft="17.58%" android:insetTop="5.94%" android:insetRight="24.47%" android:insetBottom="75.88%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_15" android:insetLeft="7.36%" android:insetTop="10.39%" android:insetRight="41.57%" android:insetBottom="71.43%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_16" android:insetLeft="3.09%" android:insetTop="10.39%" android:insetRight="57.48%" android:insetBottom="56.40%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_17" android:insetLeft="0.95%" android:insetTop="12.80%" android:insetRight="73.40%" android:insetBottom="43.04%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_18" android:insetLeft="0.71%" android:insetTop="22.08%" android:insetRight="78.15%" android:insetBottom="29.50%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_19" android:insetLeft="2.61%" android:insetTop="31.91%" android:insetRight="76.72%" android:insetBottom="13.73%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_20" android:insetLeft="2.14%" android:insetTop="41.37%" android:insetRight="67.70%" android:insetBottom="3.53%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_21" android:insetLeft="1.90%" android:insetTop="49.54%" android:insetRight="50.36%" android:insetBottom="0.37%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_22" android:insetLeft="2.61%" android:insetTop="57.14%" android:insetRight="37.53%" android:insetBottom="1.30%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_23" android:insetLeft="3.80%" android:insetTop="64.75%" android:insetRight="27.08%" android:insetBottom="0.37%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_24" android:insetLeft="2.85%" android:insetTop="71.24%" android:insetRight="18.53%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_25" android:insetLeft="1.19%" android:insetTop="74.03%" android:insetRight="12.35%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_26" android:insetLeft="1.19%" android:insetTop="75.14%" android:insetRight="10.69%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_27" android:insetLeft="1.43%" android:insetTop="76.44%" android:insetRight="4.51%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_28" android:insetLeft="1.43%" android:insetTop="76.81%" android:insetRight="3.33%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_29" android:insetLeft="1.43%" android:insetTop="75.51%" android:insetRight="3.33%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_30" android:insetLeft="1.43%" android:insetTop="75.32%" android:insetRight="3.33%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_31" android:insetLeft="1.43%" android:insetTop="76.62%" android:insetRight="3.09%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_32" android:insetLeft="1.43%" android:insetTop="75.32%" android:insetRight="4.28%" android:insetBottom="0.00%"/></item>
+    <item android:duration="70"><inset android:drawable="@drawable/weasel_small_13_00" android:insetLeft="1.43%" android:insetTop="74.40%" android:insetRight="5.70%" android:insetBottom="0.00%"/></item>
+</animation-list>

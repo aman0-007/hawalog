@@ -5,9 +5,8 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
-const WIDE = 540, TALL = 180, INK = "#20174f", PINK = "#ff86b8";
+const INK = "#20174f", PINK = "#ff86b8";
 const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
-renderer.setSize(WIDE * 2, TALL * 2);
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.shadowMap.enabled = true;
 document.body.append(renderer.domElement);
@@ -18,8 +17,8 @@ scene.environmentIntensity = 0.6;
 const sun = new THREE.DirectionalLight("#fff4ec", 2);
 sun.position.set(-3, 8, 7);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 5, bottom: -5 });
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, far: 60 });
 sun.shadow.radius = 5;
 sun.shadow.normalBias = 0.06;
 scene.add(sun);
@@ -63,18 +62,39 @@ function headField(x, y, z) { // the head looks along +x
   return join(d, egg(x, y, z, -0.08, 0.82, 0.6, 0.25, 0.34, 0.34), 0.14); // ears
 }
 
-// ---- The track: two straight lanes joined by two half circles ----
-const TURN = 0.9;
-function track(s, straight) {
-  const arc = Math.PI * TURN, lap = 2 * straight + 2 * arc;
+// ---- The track ----
+// One round of the whole widget: along the bottom, up the right side, back along the top, and down the left side.
+// x goes right and v goes up the widget. The top is far away, so the weasel is smaller there and behind the text.
+const SIDE = 1.15, FAR = 0.62;
+let view; // { straight, rise, lap, arc }: set for every picture
+const ARC = 64;
+function setTrack(straight, rise) {
+  const half = rise / 2, arc = [0];
+  for (let i = 1; i <= ARC; i++) { // walk along half an ellipse and note the distance
+    const a = ((i - 0.5) / ARC) * Math.PI;
+    arc.push(arc[i - 1] + Math.hypot(SIDE * Math.cos(a), half * Math.sin(a)) * (Math.PI / ARC));
+  }
+  view = { straight, rise, half, arc, bend: arc[ARC], lap: 2 * straight + 2 * arc[ARC] };
+}
+function bendAt(s) { // distance along the half ellipse -> its angle
+  let i = 1;
+  while (i < ARC && view.arc[i] < s) i++;
+  return ((i - 1 + (s - view.arc[i - 1]) / (view.arc[i] - view.arc[i - 1])) / ARC) * Math.PI;
+}
+function track(s) {
+  const { straight, rise, half, bend, lap } = view;
   s = ((s % lap) + lap) % lap;
-  if (s <= straight) return { x: s, z: 0, angle: 0 };
-  s -= straight;
-  if (s <= arc) { const a = s / TURN; return { x: straight + TURN * Math.sin(a), z: -TURN + TURN * Math.cos(a), angle: a }; }
-  s -= arc;
-  if (s <= straight) return { x: straight - s, z: -2 * TURN, angle: Math.PI };
-  const a = (s - straight) / TURN;
-  return { x: -TURN * Math.sin(a), z: -TURN - TURN * Math.cos(a), angle: Math.PI + a };
+  let x, v, angle;
+  if (s <= straight) [x, v, angle] = [s, 0, 0];
+  else if (s <= straight + bend) {
+    const a = bendAt(s - straight);
+    [x, v, angle] = [straight + SIDE * Math.sin(a), half - half * Math.cos(a), Math.atan2(half * Math.sin(a), SIDE * Math.cos(a))];
+  } else if (s <= 2 * straight + bend) [x, v, angle] = [2 * straight + bend - s, rise, Math.PI];
+  else {
+    const a = bendAt(s - 2 * straight - bend);
+    [x, v, angle] = [-SIDE * Math.sin(a), half + half * Math.cos(a), Math.PI + Math.atan2(half * Math.sin(a), SIDE * Math.cos(a))];
+  }
+  return { x, y: v * 0.95, z: -v * 0.3, angle, size: mix(1, FAR, v / rise) };
 }
 
 // ---- Turning the field into a mesh (naive surface nets) ----
@@ -185,21 +205,24 @@ function face(level, { blink, cough, look }) {
 }
 
 // length: 0 to 1 of the longest body. level: 0 (Good) to 5 (Severe). t: 0 to 1 through the scene.
-function build(length, level, t) {
-  const sick = level >= 3;
-  const straight = 1.55 + length * 5.5, lap = 2 * straight + 2 * Math.PI * TURN;
+// wide and tall: the size of the picture, where the weasel's head is about 2 units.
+function build(length, level, t, wide, tall) {
+  const sick = level >= 3, straight = 1.55 + length * 5.5;
+  setTrack(Math.max(straight, wide - 4.3), tall - 3.5);
+  const { lap } = view;
   // The scene: crouch, run one round, land, then look at you (or cough when the air is poor).
-  const ran = smooth((t - 0.07) / 0.63), going = clamp(bump(t, 0.05, 0.74) * 2.2);
-  const crouch = bump(t, 0, 0.11) + bump(t, 0.7, 0.8) * 0.8;
-  const look = bump(t, 0.76, 1), blink = bump(t, 0.84, 0.93) + bump(t, 0.3, 0.36) * 0;
-  const cough = sick ? Math.max(bump(t, 0.76, 0.86), bump(t, 0.87, 0.96)) : 0;
-  const steps = Math.max(3, Math.round(lap / 2.6)), stride = ran * steps * Math.PI * 2;
+  const run = clamp((t - 0.05) / 0.72), ran = mix(run, smooth(run), 0.6), going = clamp(bump(t, 0.03, 0.8) * 3);
+  const crouch = bump(t, 0, 0.08) + bump(t, 0.76, 0.84) * 0.8;
+  const look = bump(t, 0.8, 1), blink = bump(t, 0.87, 0.95);
+  const cough = sick ? Math.max(bump(t, 0.8, 0.89), bump(t, 0.9, 0.98)) : 0;
+  const stride = ran * 6 * Math.PI * 2;
   const bounce = going * Math.abs(Math.sin(stride / 2)) * (sick ? 0.1 : 0.24);
   const gallop = going * Math.sin(stride) * (sick ? 0.08 : 0.2);
+  const middle = track(ran * lap + straight / 2).size;
 
   const place = (u, up = 0) => { // u: 0 at the hips, 1 at the chest
-    const p = track(ran * lap + u * straight, straight);
-    return { ...p, point: V(p.x, up + bounce - crouch * 0.13, p.z), ahead: V(Math.cos(p.angle), 0, -Math.sin(p.angle)) };
+    const p = track(ran * lap + straight / 2 + (u - 0.5) * straight * middle);
+    return { ...p, point: V(p.x, p.y + (up + bounce - crouch * 0.13) * p.size, p.z), ahead: V(Math.cos(p.angle), 0, -Math.sin(p.angle)) };
   };
   const side = (ahead) => V(-ahead.z, 0, ahead.x);
 
@@ -208,38 +231,39 @@ function build(length, level, t) {
   for (let i = 0; i <= count; i++) {
     const u = i / count, hips = Math.exp(-(((u * straight - 0.12) / (0.62 + length * 0.35)) ** 2)), chest = Math.exp(-((((1 - u) * straight - 0.05) / (0.6 + length * 0.3)) ** 2));
     const arch = Math.sin(u * Math.PI) * (0.1 + gallop + cough * 0.3) + Math.sin(u * Math.PI * 2) * (0.05 + length * 0.1) * (1 - going * 0.6);
-    const r = (0.53 - length * 0.03 + 0.29 * hips + 0.13 * chest) * (1 + crouch * 0.05);
-    spine.push({ p: place(u, arch).point, r });
+    const at = place(u, arch);
+    spine.push({ p: at.point, r: (0.53 - length * 0.03 + 0.29 * hips + 0.13 * chest) * (1 + crouch * 0.05) * at.size });
   }
   for (let i = 0; i < count; i++) rods.push(makeCone(spine[i].p, spine[i + 1].p, spine[i].r, spine[i + 1].r));
 
-  const chest = place(1), hips = place(0);
+  const chest = place(1), hips = place(0), k = chest.size;
   const head = new THREE.Object3D();
-  head.position.copy(chest.point).addScaledVector(chest.ahead, 0.42 + cough * 0.22).add(V(0, 0.66 + gallop * -0.35 - cough * 0.22, 0));
+  head.position.copy(chest.point).addScaledVector(chest.ahead, (0.42 + cough * 0.22) * k).add(V(0, (0.66 + gallop * -0.35 - cough * 0.22) * k, 0));
   // At rest the face is turned towards you. While running it looks where it goes.
   head.rotation.set(0, chest.angle - (0.68 + look * (sick ? 0.1 : 0.42)) * (1 - going), (sick ? -0.06 : 0) - cough * 0.3, "YXZ");
   head.rotateX(look * (sick ? 0 : 0.16));
+  head.scale.setScalar(k);
   head.updateMatrixWorld();
-  rods.push(makeCone(chest.point, head.position, 0.62, 0.55));
+  rods.push(makeCone(chest.point, head.position, 0.62 * k, 0.55 * k));
   const inverse = head.matrixWorld.clone().invert().elements;
 
   const legs = [], paws = [];
   [[0.1, 1, 0], [0.34, -1, 0.5], [straight - 0.42, 1, Math.PI], [straight - 0.12, -1, Math.PI + 0.5]].forEach(([s, lr, phase]) => {
-    const spot = place(s / straight), out = side(spot.ahead).multiplyScalar(lr * 0.36);
+    const spot = place(s / straight), q = spot.size, out = side(spot.ahead).multiplyScalar(lr * 0.36 * q);
     const swing = going * Math.sin(stride + phase) * 0.46, lift = going * Math.max(0, Math.cos(stride + phase)) * 0.2;
-    const hip = spot.point.clone().add(out).add(V(0, -0.34, 0));
-    const paw = V(spot.point.x, -1.02 + lift, spot.point.z).add(out).addScaledVector(spot.ahead, swing);
-    legs.push(makeCone(hip, paw, 0.3, 0.215));
-    const toe = paw.clone().addScaledVector(spot.ahead, 0.13).add(V(0, -0.02, 0));
-    legs.push(makeCone(paw, toe, 0.215, 0.185));
+    const hip = spot.point.clone().add(out).add(V(0, -0.34 * q, 0));
+    const paw = V(spot.point.x, spot.y + (-1.02 + lift) * q, spot.point.z).add(out).addScaledVector(spot.ahead, swing * q);
+    legs.push(makeCone(hip, paw, 0.3 * q, 0.215 * q));
+    const toe = paw.clone().addScaledVector(spot.ahead, 0.13 * q).add(V(0, -0.02 * q, 0));
+    legs.push(makeCone(paw, toe, 0.215 * q, 0.185 * q));
     paws.push(toe);
   });
 
   // A fluffy tail: thin where it starts, thick in the middle, with a soft pink end.
   const wag = Math.sin(t * Math.PI * 2 * 3) * (going * 0.35 + look * (sick ? 0.1 : 0.5));
-  const back = hips.ahead.clone().negate(), across = side(hips.ahead), from = hips.point, tail = [];
+  const h = hips.size, back = hips.ahead.clone().negate(), across = side(hips.ahead), from = hips.point, tail = [];
   [[0.5, 0.12, 0.28, 0], [0.9, 0.16, 0.33, 0.25], [1.2, 0.4, 0.41, 0.6], [1.34, 0.78, 0.42, 0.9], [1.28, 1.14, 0.27, 1.15]].forEach(([b, up, r, sway]) => {
-    tail.push({ p: from.clone().addScaledVector(back, b + going * up * 0.25).add(V(0, up * (1 - going * 0.35), 0)).addScaledVector(across, wag * sway), r });
+    tail.push({ p: from.clone().addScaledVector(back, (b + going * up * 0.25) * h).add(V(0, up * (1 - going * 0.35) * h, 0)).addScaledVector(across, wag * sway * h), r: r * h });
   });
   const tails = tail.slice(1).map((bit, i) => makeCone(tail[i].p, bit.p, tail[i].r, bit.r));
 
@@ -260,20 +284,21 @@ function build(length, level, t) {
     let fluff = 1e3;
     for (const bit of tails) fluff = join(fluff, cone(x, y, z, bit), 0.12);
     d = join(d, fluff, 0.3);
-    return join(d, headField(...inHead(x, y, z)), 0.3);
+    return join(d, headField(...inHead(x, y, z)) * k, 0.3);
   };
-  const shape = skin(field, reach, 0.062);
+  const shape = skin(field, reach, mix(0.045, 0.062, (k - FAR) / (1 - FAR)));
 
   // Colours are painted on the skin: blush on the cheeks, pink toes and tail tip.
   const spots = shape.getAttribute("position"), colors = new Float32Array(spots.count * 3);
   const base = new THREE.Color("#fffdfb"), blush = new THREE.Color("#ff9cc2"), tip = new THREE.Color(PINK), mixed = new THREE.Color();
+  const h0 = hips.size;
   for (let i = 0; i < spots.count; i++) {
     const [x, y, z] = [spots.getX(i), spots.getY(i), spots.getZ(i)];
     mixed.copy(base);
     const h = inHead(x, y, z);
     mixed.lerp(blush, 0.75 * smooth(1 - Math.hypot(h[0] - 0.62, h[1] + 0.2, Math.abs(h[2]) - 0.68) / 0.34));
-    for (const p of paws) mixed.lerp(blush, 0.6 * smooth(1 - Math.hypot(x - p.x, (y - p.y) * 1.2, z - p.z) / 0.3));
-    mixed.lerp(tip, smooth((0.66 - Math.hypot(x - tail[4].p.x, y - tail[4].p.y, z - tail[4].p.z)) / 0.12));
+    for (const p of paws) mixed.lerp(blush, 0.6 * smooth(1 - Math.hypot(x - p.x, (y - p.y) * 1.2, z - p.z) / (0.3 * k)));
+    mixed.lerp(tip, smooth((0.66 * h0 - Math.hypot(x - tail[4].p.x, y - tail[4].p.y, z - tail[4].p.z)) / 0.12));
     mixed.toArray(colors, i * 3);
   }
   shape.setAttribute("color", new THREE.BufferAttribute(colors, 3));
@@ -284,7 +309,7 @@ function build(length, level, t) {
   all.add(body, mask);
 
   if (sick && going < 0.05) { // puffs of bad air, blown away by each cough
-    const blown = bump(t, 0.76, 1), mouth = V(1.42, -0.2, 0).applyMatrix4(head.matrixWorld), way = V(1, 0, 0).transformDirection(head.matrixWorld);
+    const blown = bump(t, 0.8, 1), mouth = V(1.42, -0.2, 0).applyMatrix4(head.matrixWorld), way = V(1, 0, 0).transformDirection(head.matrixWorld);
     [[0.34, 0.3, 0.12], [0.6, 0.02, 0.16], [0.32, -0.26, 0.1]].forEach(([f, up, r], i) => {
       all.add(ball(r * (1 + blown * (0.7 + i * 0.2)), fog, mouth.clone().addScaledVector(way, f + blown * 0.3).add(V(0, up * (1 + blown * 0.6) + blown * 0.12, 0))));
     });
@@ -293,13 +318,19 @@ function build(length, level, t) {
 }
 
 let current;
-window.draw = (length, level, t) => {
+const PIXELS = 42; // for one unit
+window.draw = (length, level, t, wide, tall) => {
   if (current) { scene.remove(current); current.traverse((part) => part.geometry?.dispose()); }
   current = new THREE.Group();
-  current.add(build(length, level, t));
-  current.scale.setScalar(0.93);
-  current.position.set(-4.0, -0.68, 0);
+  current.add(build(length, level, t, wide, tall));
   scene.add(current);
+  renderer.setSize(Math.round(wide * PIXELS) * 2, Math.round(tall * PIXELS) * 2);
+  // The tail tip at rest sits at the left edge and the front paws on the bottom edge.
+  const corner = V(-2.02, -1.5, 0.3).applyMatrix4(camera.matrixWorldInverse);
+  Object.assign(camera, { left: corner.x, right: corner.x + wide, bottom: corner.y, top: corner.y + tall });
+  camera.updateProjectionMatrix();
+  sun.target.position.set(wide / 2 - 2, tall / 2 - 1.5, 0); sun.target.updateMatrixWorld();
+  sun.position.copy(sun.target.position).add(V(-3, 8, 7));
   renderer.render(scene, camera);
   return renderer.domElement.toDataURL("image/png");
 };

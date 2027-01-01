@@ -1,24 +1,92 @@
 <resources>
-    <array name="weasels">
-        <item>@layout/weasel_00</item>
-        <item>@layout/weasel_01</item>
-        <item>@layout/weasel_02</item>
-        <item>@layout/weasel_03</item>
-        <item>@layout/weasel_04</item>
-        <item>@layout/weasel_05</item>
-        <item>@layout/weasel_06</item>
-        <item>@layout/weasel_07</item>
-        <item>@layout/weasel_08</item>
-        <item>@layout/weasel_09</item>
-        <item>@layout/weasel_10</item>
-        <item>@layout/weasel_11</item>
-        <item>@layout/weasel_12</item>
-        <item>@layout/weasel_13</item>
-        <item>@layout/weasel_14</item>
-        <item>@layout/weasel_15</item>
-        <item>@layout/weasel_16</item>
-        <item>@layout/weasel_17</item>
-        <item>@layout/weasel_18</item>
-        <item>@layout/weasel_19</item>
+    <array name="weasels_small">
+        <item>@layout/weasel_small_00</item>
+        <item>@layout/weasel_small_01</item>
+        <item>@layout/weasel_small_02</item>
+        <item>@layout/weasel_small_03</item>
+        <item>@layout/weasel_small_04</item>
+        <item>@layout/weasel_small_05</item>
+        <item>@layout/weasel_small_06</item>
+        <item>@layout/weasel_small_07</item>
+        <item>@layout/weasel_small_08</item>
+        <item>@layout/weasel_small_09</item>
+        <item>@layout/weasel_small_10</item>
+        <item>@layout/weasel_small_11</item>
+        <item>@layout/weasel_small_12</item>
+        <item>@layout/weasel_small_13</item>
+        <item>@layout/weasel_small_14</item>
+        <item>@layout/weasel_small_15</item>
+        <item>@layout/weasel_small_16</item>
+        <item>@layout/weasel_small_17</item>
+        <item>@layout/weasel_small_18</item>
+        <item>@layout/weasel_small_19</item>
     </array>
+    <!-- How much of the picture's height the standing weasel needs, in thousandths. -->
+    <integer-array name="weasels_small_height">
+        <item>299</item>
+        <item>299</item>
+        <item>296</item>
+        <item>296</item>
+        <item>294</item>
+        <item>294</item>
+        <item>294</item>
+        <item>292</item>
+        <item>290</item>
+        <item>290</item>
+        <item>283</item>
+        <item>272</item>
+        <item>263</item>
+        <item>256</item>
+        <item>247</item>
+        <item>240</item>
+        <item>234</item>
+        <item>226</item>
+        <item>220</item>
+        <item>215</item>
+    </integer-array>
+    <array name="weasels_wide">
+        <item>@layout/weasel_wide_00</item>
+        <item>@layout/weasel_wide_01</item>
+        <item>@layout/weasel_wide_02</item>
+        <item>@layout/weasel_wide_03</item>
+        <item>@layout/weasel_wide_04</item>
+        <item>@layout/weasel_wide_05</item>
+        <item>@layout/weasel_wide_06</item>
+        <item>@layout/weasel_wide_07</item>
+        <item>@layout/weasel_wide_08</item>
+        <item>@layout/weasel_wide_09</item>
+        <item>@layout/weasel_wide_10</item>
+        <item>@layout/weasel_wide_11</item>
+        <item>@layout/weasel_wide_12</item>
+        <item>@layout/weasel_wide_13</item>
+        <item>@layout/weasel_wide_14</item>
+        <item>@layout/weasel_wide_15</item>
+        <item>@layout/weasel_wide_16</item>
+        <item>@layout/weasel_wide_17</item>
+        <item>@layout/weasel_wide_18</item>
+        <item>@layout/weasel_wide_19</item>
+    </array>
+    <!-- How much of the picture's height the standing weasel needs, in thousandths. -->
+    <integer-array name="weasels_wide_height">
+        <item>334</item>
+        <item>332</item>
+        <item>332</item>
+        <item>332</item>
+        <item>329</item>
+        <item>329</item>
+        <item>329</item>
+        <item>327</item>
+        <item>325</item>
+        <item>325</item>
+        <item>325</item>
+        <item>322</item>
+        <item>322</item>
+        <item>322</item>
+        <item>320</item>
+        <item>320</item>
+        <item>318</item>
+        <item>318</item>
+        <item>318</item>
+        <item>315</item>
+    </integer-array>
 </resources>
